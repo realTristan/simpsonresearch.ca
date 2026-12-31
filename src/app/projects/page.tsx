@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ProjectList } from "@/components/project-list";
 import { Title } from "@/components/title";
 import { getRepos, pickProjects, type Project } from "@/lib/github";
@@ -25,6 +26,9 @@ async function getProjects(): Promise<Project[]> {
     }
 
     console.error("Built without projects:", error);
+
+    // Leaves the page out of the build, so the next visit tries GitHub again
+    await connection();
 
     return [];
   }

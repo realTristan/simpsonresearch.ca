@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Title } from "@/components/title";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  alternates: { canonical: null },
+};
 
 export default function NotFound() {
   return (
