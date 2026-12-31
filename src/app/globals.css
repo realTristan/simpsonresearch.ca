@@ -31,7 +31,7 @@ body:has([data-replaces-stars="true"]) .star-canvas {
 .spotlight {
   background-image: radial-gradient(
     18rem circle at var(--light-x, -20rem) var(--light-y, -20rem),
-    rgb(59 130 246 / 0.45),
+    rgb(255 255 255 / 0.12),
     transparent
   );
 }
