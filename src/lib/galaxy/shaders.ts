@@ -25,6 +25,7 @@ const STAR = `
   // galaxy is gone before the next page opens
   const float LAST_LAUNCH = 0.55;
   const float LAUNCH_TIME = 0.4;
+  const float FLYER_SHARE = 0.25;
 
   vec2 rotate(vec2 point, float turn) {
     float c = cos(turn);
@@ -45,12 +46,26 @@ const STAR = `
     return progress * progress;
   }
 
-  // The same at light speed, when every star leaves. A few go first, then more and more
-  float getLaunch(float time) {
+  // At light speed, from 0 to 1 as the star leaves. A few go first, then more and more
+  float getDeparture(float time) {
     float start = sqrt(fract(brightness * 41.0)) * LAST_LAUNCH;
-    float progress = clamp((time - start) / LAUNCH_TIME, 0.0, 1.0);
 
-    return progress * progress;
+    return clamp((time - start) / LAUNCH_TIME, 0.0, 1.0);
+  }
+
+  // Only some stars fly at the viewer. The others fade out where they are
+  bool isFlyer() {
+    return fract(brightness * 173.0) < FLYER_SHARE;
+  }
+
+  float getLaunch(float time) {
+    float departure = getDeparture(time);
+
+    return isFlyer() ? departure * departure : 0.0;
+  }
+
+  float getFade(float time) {
+    return isFlyer() ? 1.0 : 1.0 - getDeparture(time);
   }
 
   float getDepth(float time) {
@@ -92,7 +107,7 @@ export const STAR_VERTEX_SHADER = `
 
     gl_Position = vec4(getPoint(depth) * 2.0 / view, 0.0, 1.0);
     gl_PointSize = max(size * pixelRatio, 1.5);
-    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow);
+    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow * getFade(lightSpeed));
   }
 `;
 
