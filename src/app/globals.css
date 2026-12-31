@@ -78,6 +78,12 @@ body:has(.leaving) .star-canvas {
 }
 
 /* Without motion or scripts, the projects are a plain list */
+@media (scripting: none) {
+  .galaxy-loader {
+    display: none;
+  }
+}
+
 @media (scripting: none), (prefers-reduced-motion: reduce) {
   .flight-track {
     height: auto !important;
