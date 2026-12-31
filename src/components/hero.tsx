@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Title } from "@/components/title";
+import { WarpLabel } from "@/components/warp-label";
 import { LIGHT_SPEED_DURATION, LIGHT_SPEED_EVENT } from "@/lib/light-speed";
 import { REDUCED_MOTION } from "@/lib/motion";
+import { PILL } from "@/lib/pill";
 
 const PROJECTS_PATH = "/projects";
 
@@ -47,7 +49,7 @@ export function Hero() {
 
   return (
     <div
-      className={`relative flex flex-col items-center text-center transition-opacity duration-[2000ms] ${leaving ? "opacity-0" : ""}`}
+      className={`relative flex flex-col items-center text-center transition-opacity delay-500 duration-1500 ${leaving ? "opacity-0" : ""}`}
     >
       <div
         aria-hidden="true"
@@ -62,9 +64,9 @@ export function Hero() {
       <Link
         href={PROJECTS_PATH}
         onClick={handleClick}
-        className="mt-8 rounded-xl bg-white px-8 py-4 font-black tracking-wider whitespace-nowrap text-black transition-colors duration-300 hover:bg-blue-600 hover:text-white sm:mt-9"
+        className={`${PILL} mt-8 sm:mt-9`}
       >
-        ENGAGE LIGHT SPEED
+        <WarpLabel isActivated={leaving} />
       </Link>
     </div>
   );
