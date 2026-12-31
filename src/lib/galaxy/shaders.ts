@@ -167,7 +167,11 @@ export const STAR_VERTEX_SHADER = `
     gl_Position = vec4(getPoint(arrival, lightSpeed) * 2.0 / view, 0.0, 1.0);
     gl_PointSize = max(size * pixelRatio, 1.5);
     tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow);
-    tint.a *= 1.0 - getLineShare(distance(getPoint(arrival, lightSpeed), getTail()));
+
+    // Most of the time every star is a dot, and there's nothing to work out
+    if (arrival < 1.0 || lightSpeed > 0.0) {
+      tint.a *= 1.0 - getLineShare(distance(getPoint(arrival, lightSpeed), getTail()));
+    }
   }
 `;
 
