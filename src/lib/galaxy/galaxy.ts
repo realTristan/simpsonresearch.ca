@@ -1,13 +1,23 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CustomBlending,
+  InterleavedBuffer,
+  InterleavedBufferAttribute,
+  OneFactor,
+  Points,
+  ShaderMaterial,
+  Vector2,
+} from "three";
 import { LIGHT_SPEED_DURATION } from "@/lib/light-speed";
-import { Drift } from "./drift";
+import { Drift, VALUES_PER_OFFSET } from "./drift";
 import { getAge } from "./escape";
-import { setUpProgram, type Program } from "./program";
+import { FRAGMENT_SHADER, VERTEX_SHADER } from "./shaders";
 import { getShape, type Shape } from "./shape";
 import { VALUES_PER_STAR } from "./stars";
 
-const FRAME_MS = 1000 / 60;
+const FRAMES_PER_SECOND = 60;
 const MAX_STEP = 3;
-const MAX_PIXEL_RATIO = 2;
 
 // Radians per 1/60 of a second
 const CRUISE_SPIN = 0.0009;
@@ -16,121 +26,110 @@ const LIGHT_SPEED_SPIN = 0.03;
 /** Far enough to fly through every star. */
 const FULL_APPROACH = 1.2;
 
+function createGeometry(stars: Float32Array, offsets: BufferAttribute) {
+  const buffer = new InterleavedBuffer(stars, VALUES_PER_STAR);
+
+  return new BufferGeometry()
+    .setAttribute("position", new InterleavedBufferAttribute(buffer, 3, 0))
+    .setAttribute("color", new InterleavedBufferAttribute(buffer, 3, 3))
+    .setAttribute("brightness", new InterleavedBufferAttribute(buffer, 1, 6))
+    .setAttribute("offset", offsets);
+}
+
+function createMaterial() {
+  return new ShaderMaterial({
+    vertexShader: VERTEX_SHADER,
+    fragmentShader: FRAGMENT_SHADER,
+    uniforms: {
+      view: { value: new Vector2() },
+      pixelRatio: { value: 1 },
+      span: { value: 0 },
+      flatness: { value: 1 },
+      angle: { value: 0 },
+      approach: { value: 0 },
+      age: { value: 0 },
+    },
+    // Overlapping stars add up and glow
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneFactor,
+    transparent: true,
+    depthTest: false,
+  });
+}
+
 /** The logo as a galaxy that turns, flows with the pointer and throws stars at the viewer. */
-export class Galaxy {
+export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
   private readonly drift: Drift;
-  private readonly starCount: number;
-  private readonly program: Program;
-
+  private readonly offsets: BufferAttribute;
   private shape: Shape = { span: 0, flatness: 1 };
-  private angle = 0;
   private lightSpeedStart: number | null = null;
-  private lastTime = 0;
-  private frame = 0;
 
-  constructor(
-    private readonly canvas: HTMLCanvasElement,
-    private readonly gl: WebGLRenderingContext,
-    stars: Float32Array<ArrayBuffer>,
-  ) {
-    this.starCount = stars.length / VALUES_PER_STAR;
-    this.drift = new Drift(stars);
-    this.program = setUpProgram(gl, stars);
-    this.program.uploadOffsets(this.drift.offsets);
-    this.resize();
+  constructor(stars: Float32Array) {
+    const drift = new Drift(stars);
+    const offsets = new BufferAttribute(drift.offsets, VALUES_PER_OFFSET);
+
+    super(createGeometry(stars, offsets), createMaterial());
+
+    this.drift = drift;
+    this.offsets = offsets;
+
+    // The shader places the stars, so three.js can't tell what's on screen
+    this.frustumCulled = false;
   }
 
-  start() {
-    this.stop();
-    this.lastTime = performance.now();
-    this.frame = requestAnimationFrame(this.animate);
-  }
+  resize(width: number, height: number, pixelRatio: number) {
+    const { uniforms } = this.material;
 
-  stop() {
-    cancelAnimationFrame(this.frame);
+    this.shape = getShape(width, height);
+    this.drift.resize(width, height);
+
+    uniforms.view.value.set(width, height);
+    uniforms.pixelRatio.value = pixelRatio;
+    uniforms.span.value = this.shape.span;
+    uniforms.flatness.value = this.shape.flatness;
   }
 
   engageLightSpeed() {
     this.lightSpeedStart = performance.now();
   }
 
-  /** Takes a point on the screen, in pixels. */
-  movePointer(clientX: number, clientY: number) {
-    const { left, top, width, height } = this.canvas.getBoundingClientRect();
-
-    this.drift.movePointer({
-      x: clientX - left - width / 2,
-      y: height / 2 - (clientY - top),
-    });
+  /** Takes a point in pixels, from the middle of the screen and up. */
+  movePointer(x: number, y: number) {
+    this.drift.movePointer({ x, y });
   }
 
   releasePointer() {
     this.drift.releasePointer();
   }
 
-  resize() {
-    const { canvas, gl } = this;
-    const { uniforms } = this.program;
-    const { clientWidth: width, clientHeight: height } = canvas;
-    const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+  /** Moves everything on by this many seconds. */
+  update(seconds: number) {
+    const { uniforms } = this.material;
+    const step = Math.min(seconds * FRAMES_PER_SECOND, MAX_STEP);
+    const now = performance.now();
+    const speedUp = this.getLightSpeedProgress(now) ** 2;
 
-    this.shape = getShape(width, height);
-    this.drift.resize(width, height);
+    uniforms.angle.value += (CRUISE_SPIN + LIGHT_SPEED_SPIN * speedUp) * step;
+    uniforms.approach.value = speedUp * FULL_APPROACH;
+    uniforms.age.value = getAge(now);
 
-    canvas.width = Math.round(width * pixelRatio);
-    canvas.height = Math.round(height * pixelRatio);
-
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(uniforms.view, width, height);
-    gl.uniform1f(uniforms.pixelRatio, pixelRatio);
-    gl.uniform1f(uniforms.span, this.shape.span);
-    gl.uniform1f(uniforms.flatness, this.shape.flatness);
-
-    this.draw(0);
-  }
-
-  private readonly animate = (time: number) => {
-    // The same speed on every screen, with no jump after a background tab
-    const elapsed = Math.max(time - this.lastTime, 0) / FRAME_MS;
-    const step = Math.min(elapsed, MAX_STEP);
-    const progress = this.getLightSpeedProgress(time);
-    const speedUp = progress ** 2;
-
-    this.lastTime = time;
-    this.angle += (CRUISE_SPIN + LIGHT_SPEED_SPIN * speedUp) * step;
-    this.flow(step);
-    this.draw(speedUp * FULL_APPROACH);
-
-    this.frame = requestAnimationFrame(this.animate);
-  };
-
-  private flow(step: number) {
-    const hasMoved = this.drift.update(step, this.angle, this.shape);
-
-    if (hasMoved) {
-      this.program.uploadOffsets(this.drift.offsets);
+    if (this.drift.update(step, uniforms.angle.value, this.shape)) {
+      this.offsets.needsUpdate = true;
     }
   }
 
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+
   /** From 0 when it's cruising to 1 when it's flown past. */
-  private getLightSpeedProgress(time: number) {
+  private getLightSpeedProgress(now: number) {
     if (this.lightSpeedStart === null) {
       return 0;
     }
 
-    const progress = (time - this.lightSpeedStart) / LIGHT_SPEED_DURATION;
-
-    return Math.min(Math.max(progress, 0), 1);
-  }
-
-  private draw(approach: number) {
-    const { gl } = this;
-    const { uniforms } = this.program;
-
-    gl.uniform1f(uniforms.angle, this.angle);
-    gl.uniform1f(uniforms.approach, approach);
-    gl.uniform1f(uniforms.age, getAge(this.lastTime));
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, this.starCount);
+    return Math.min((now - this.lightSpeedStart) / LIGHT_SPEED_DURATION, 1);
   }
 }

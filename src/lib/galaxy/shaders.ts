@@ -2,7 +2,6 @@ import { FLIGHT_SHARE, GROW_SHARE } from "./escape";
 import { ROLL } from "./shape";
 
 export const VERTEX_SHADER = `
-  attribute vec3 position;
   attribute vec3 color;
   attribute float brightness;
   attribute vec2 offset;

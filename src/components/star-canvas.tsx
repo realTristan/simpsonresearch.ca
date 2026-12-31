@@ -1,53 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { LIGHT_SPEED_EVENT } from "@/lib/light-speed";
-import { REDUCED_MOTION } from "@/lib/motion";
 import { StarField } from "@/lib/star-field";
 
-/** Runs the star field, and returns what stops it. */
-function runStarField(
-  canvas: HTMLCanvasElement,
-  context: CanvasRenderingContext2D,
-) {
-  const starField = new StarField(canvas, context);
-  const reducedMotion = window.matchMedia(REDUCED_MOTION);
-  const resizeObserver = new ResizeObserver(() => starField.resize());
-
-  const handleLightSpeed = () => starField.engageLightSpeed();
-  let lastScroll = window.scrollY;
-
-  const handleScroll = () => {
-    starField.scrollBy(window.scrollY - lastScroll);
-    lastScroll = window.scrollY;
-  };
-
-  const startOrStop = () => {
-    if (reducedMotion.matches) {
-      starField.stop();
-    } else {
-      starField.start();
-    }
-  };
-
-  resizeObserver.observe(canvas);
-  window.addEventListener(LIGHT_SPEED_EVENT, handleLightSpeed);
-  window.addEventListener("scroll", handleScroll, { passive: true });
-  reducedMotion.addEventListener("change", startOrStop);
-  startOrStop();
-
-  return () => {
-    starField.stop();
-    resizeObserver.disconnect();
-    window.removeEventListener(LIGHT_SPEED_EVENT, handleLightSpeed);
-    window.removeEventListener("scroll", handleScroll);
-    reducedMotion.removeEventListener("change", startOrStop);
-  };
-}
-
-/** The stars behind every page. */
+/** The stars behind every page. They speed up when you scroll. */
 export function StarCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const starFieldRef = useRef<StarField>(null);
+  const isStill = useReducedMotion();
+  const { scrollY } = useScroll();
+
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    const previous = scrollY.getPrevious() ?? latest;
+
+    starFieldRef.current?.scrollBy(latest - previous);
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -57,8 +26,24 @@ export function StarCanvas() {
       return;
     }
 
-    return runStarField(canvas, context);
-  }, []);
+    const starField = new StarField(canvas, context);
+    const resizeObserver = new ResizeObserver(() => starField.resize());
+    const handleLightSpeed = () => starField.engageLightSpeed();
+
+    starFieldRef.current = starField;
+    resizeObserver.observe(canvas);
+    window.addEventListener(LIGHT_SPEED_EVENT, handleLightSpeed);
+
+    if (!isStill) {
+      starField.start();
+    }
+
+    return () => {
+      starField.stop();
+      resizeObserver.disconnect();
+      window.removeEventListener(LIGHT_SPEED_EVENT, handleLightSpeed);
+    };
+  }, [isStill]);
 
   return (
     <canvas

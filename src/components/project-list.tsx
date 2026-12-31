@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { motion, type MotionProps } from "motion/react";
 import { flushSync } from "react-dom";
 import { ProjectLink } from "@/components/project-link";
 import { followPointer } from "@/lib/spotlight";
@@ -8,15 +9,26 @@ import type { Project } from "@/lib/github";
 
 const PAGE_SIZE = 12;
 
+/** Flies in from far away once it's on the screen. */
+const APPROACH: MotionProps = {
+  initial: { opacity: 0, z: -700, rotateX: -35, transformPerspective: 900 },
+  whileInView: { opacity: 1, z: 0, rotateX: 0 },
+  viewport: { once: true, amount: 0.2 },
+  transition: { type: "spring", stiffness: 90, damping: 18 },
+};
+
 function ProjectItem({ project }: { project: Project }) {
   return (
-    <li className="approach w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]">
+    <motion.li
+      {...APPROACH}
+      className="approach w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]"
+    >
       <ProjectLink
         project={project}
         nameClassName="text-xl"
         className="spotlight justify-center bg-white/7 px-5 py-6 backdrop-blur-sm"
       />
-    </li>
+    </motion.li>
   );
 }
 

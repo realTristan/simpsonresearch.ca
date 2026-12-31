@@ -36,57 +36,57 @@ body:has([data-replaces-stars="true"]) .star-canvas {
   );
 }
 
-/* Without motion or scripts, the projects are a plain list */
 .flight {
-  display: flex;
-  flex-direction: column;
-  gap: 5rem;
-  padding-block: 5rem;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  perspective: 1200px;
 }
 
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+.flight-stops {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+.flight-stop {
+  position: absolute;
+  inset: 0;
+}
+
+/* Without motion or scripts, the projects are a plain list */
+@media (scripting: none), (prefers-reduced-motion: reduce) {
   .flight-track {
-    height: calc(var(--stops) * 90svh + 10svh);
+    height: auto !important;
   }
 
   .flight {
-    position: sticky;
-    top: 0;
-    display: block;
-    height: 100svh;
-    padding-block: 0;
-    overflow: hidden;
-    perspective: 1200px;
+    position: static;
+    height: auto;
+  }
+
+  .flight-stops {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 5rem;
+    padding-block: 5rem;
   }
 
   .flight-stop {
-    position: absolute;
-    inset: 0;
-    will-change: transform, opacity;
+    position: static;
   }
 
   .flight-hint {
-    display: flex;
+    display: none;
   }
 
-  .flight-stop:not(:first-child) {
-    opacity: 0;
-  }
-
-  /* Comes closer as it scrolls into view */
-  @supports (animation-timeline: view()) {
-    .approach {
-      animation: approach linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 30%;
-    }
-  }
-}
-
-@keyframes approach {
-  from {
-    opacity: 0;
-    transform: perspective(900px) translateZ(-700px) rotateX(-25deg);
+  .flight-stop,
+  .approach {
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
   }
 }
 

@@ -28,7 +28,7 @@ export function ProjectLink({
     >
       {children}
       <h2
-        className={`max-w-full font-black tracking-[0.03em] wrap-anywhere uppercase transition-colors group-hover:text-blue-400 ${nameClassName}`}
+        className={`max-w-full font-black tracking-[0.03em] wrap-anywhere uppercase ${nameClassName}`}
       >
         {name}
       </h2>
