@@ -3,6 +3,8 @@
 @theme inline {
   --font-sans: var(--font-figtree), sans-serif;
   --animate-nudge: nudge 300ms ease-in-out;
+  --animate-flicker: flicker 90ms ease-in-out infinite alternate;
+  --animate-spark: spark 420ms ease-out infinite;
 }
 
 :root {
@@ -21,6 +23,17 @@ label[for],
 :focus-visible {
   outline: 2px solid var(--color-blue-500);
   outline-offset: 4px;
+}
+
+/* Fades each part by itself, since glass can't see behind a parent that fades */
+.leaving > * {
+  animation: fade-out 1.2s ease-in-out 0.8s forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }
 
 /* On the home page, every star comes out of the galaxy instead */
@@ -105,6 +118,24 @@ body:has([data-replaces-stars="true"]) .star-canvas {
 
   75% {
     transform: translateY(3px);
+  }
+}
+
+/* The flames of the jet */
+@keyframes flicker {
+  from {
+    transform: scale(0.8, 0.85);
+  }
+
+  to {
+    transform: scale(1.1, 1.1);
+  }
+}
+
+@keyframes spark {
+  to {
+    transform: translate(var(--spark-x), var(--spark-y));
+    opacity: 0;
   }
 }
 

@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Title } from "@/components/title";
-import { WarpLabel } from "@/components/warp-label";
+import { WarpLink } from "@/components/warp-link";
 import { LIGHT_SPEED_DURATION, LIGHT_SPEED_EVENT } from "@/lib/light-speed";
 import { REDUCED_MOTION } from "@/lib/motion";
-import { PILL } from "@/lib/pill";
 
 const PROJECTS_PATH = "/projects";
 
@@ -31,29 +29,31 @@ export function Hero() {
 
   const openProjects = () => router.push(PROJECTS_PATH);
 
-  const handleClick = (event: MouseEvent) => {
+  const launch = (event: MouseEvent) => {
     if (opensNewTab(event) || prefersReducedMotion()) {
-      return;
+      return false;
     }
 
     event.preventDefault();
 
     if (leaving) {
-      return;
+      return false;
     }
 
     setLeaving(true);
     window.dispatchEvent(new Event(LIGHT_SPEED_EVENT));
     timer.current = setTimeout(openProjects, LIGHT_SPEED_DURATION);
+
+    return true;
   };
 
   return (
     <div
-      className={`relative flex flex-col items-center text-center transition-opacity delay-500 duration-1500 ${leaving ? "opacity-0" : ""}`}
+      className={`relative flex flex-col items-center text-center ${leaving ? "leaving" : ""}`}
     >
       <div
         aria-hidden="true"
-        className="absolute -inset-x-1/4 top-1/3 -bottom-1/4 -z-10 bg-radial-[closest-side] from-black/90 via-black/70 to-transparent sm:inset-x-0"
+        className="absolute -inset-x-1/4 top-1/3 bottom-8 -z-10 bg-radial-[closest-side] from-black/90 via-black/70 to-transparent sm:inset-x-0"
       />
       <Title className="text-[15.6vw] max-sm:whitespace-normal sm:text-[clamp(3rem,min(9.1vw,26svh),10rem)]">
         SIMPSON RESEARCH
@@ -61,13 +61,7 @@ export function Hero() {
       <p className="mt-5 text-lg sm:mt-7 sm:text-xl">
         Search engines, physics engines and more.
       </p>
-      <Link
-        href={PROJECTS_PATH}
-        onClick={handleClick}
-        className={`${PILL} mt-8 sm:mt-9`}
-      >
-        <WarpLabel isActivated={leaving} />
-      </Link>
+      <WarpLink href={PROJECTS_PATH} onLaunch={launch} />
     </div>
   );
 }
