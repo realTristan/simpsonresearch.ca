@@ -1,14 +1,10 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { SwipeLabel } from "@/components/swipe-label";
+import { LEFT, RIGHT, useFlight } from "@/hooks/use-flight";
 import { PILL } from "@/lib/pill";
 
 const MotionLink = motion.create(Link);
@@ -18,13 +14,9 @@ const IDLE = "ENGAGE LIGHT SPEED";
 const CHARGING = "WARP DRIVE CHARGING";
 const ACTIVATED = "WARP DRIVE ACTIVATED";
 
-const LEFT = 0;
-const RIGHT = 1;
-
-const FLY = { duration: 0.7, ease: [0.6, 0, 0.3, 1] } as const;
-
-/** The jet lights up before the logo moves, and burns out as it stops. */
-const BURN = { duration: FLY.duration, times: [0, 0.15, 0.7, 1] };
+// In milliseconds. Brushing past the button does nothing, and slipping off it for a moment doesn't either
+const HOVER_DELAY = 120;
+const LEAVE_DELAY = 250;
 
 interface WarpLinkProps {
   href: string;
@@ -38,19 +30,18 @@ export function WarpLink({ href, onLaunch }: WarpLinkProps) {
   const [isActivated, setIsActivated] = useState(false);
   const [textAtLeft, setTextAtLeft] = useState(IDLE);
   const [textAtRight, setTextAtRight] = useState(CHARGING);
-  const position = useMotionValue<number>(LEFT);
-  const thrust = useMotionValue(0);
+  const { position, thrust, flyTo, getNextStop } = useFlight();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const flyTo = (side: typeof LEFT | typeof RIGHT) => {
-    const direction = side === RIGHT ? 1 : -1;
+  useEffect(() => {
+    return () => clearTimeout(timer.current);
+  }, []);
 
-    animate(position, side, FLY);
-    animate(thrust, [0, direction, direction, 0], BURN);
-  };
+  const flyLater = (side: typeof LEFT | typeof RIGHT, delay: number) => {
+    clearTimeout(timer.current);
 
-  const charge = (side: typeof LEFT | typeof RIGHT) => {
     if (!isStill && !isActivated) {
-      flyTo(side);
+      timer.current = setTimeout(() => flyTo(side), delay);
     }
   };
 
@@ -59,23 +50,20 @@ export function WarpLink({ href, onLaunch }: WarpLinkProps) {
       return;
     }
 
-    setIsActivated(true);
+    const nextStop = getNextStop();
+    const setNextText = nextStop === LEFT ? setTextAtLeft : setTextAtRight;
 
-    // Always on to the other side, unless it's still on its way there
-    if (position.get() === RIGHT) {
-      setTextAtLeft(ACTIVATED);
-      flyTo(LEFT);
-    } else {
-      setTextAtRight(ACTIVATED);
-      flyTo(RIGHT);
-    }
+    clearTimeout(timer.current);
+    setIsActivated(true);
+    setNextText(ACTIVATED);
+    flyTo(nextStop);
   };
 
   return (
     <MotionLink
       href={href}
-      onHoverStart={() => charge(RIGHT)}
-      onHoverEnd={() => charge(LEFT)}
+      onHoverStart={() => flyLater(RIGHT, HOVER_DELAY)}
+      onHoverEnd={() => flyLater(LEFT, LEAVE_DELAY)}
       onClick={handleClick}
       className={`${PILL} mt-8 overflow-hidden sm:mt-9`}
     >
