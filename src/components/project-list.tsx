@@ -15,7 +15,7 @@ function ProjectRow({ project }: { project: Project }) {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="group block px-4 py-5 transition-colors hover:bg-white/5 focus-visible:-outline-offset-2 sm:px-6"
+        className="group block px-4 py-5 text-center transition-colors hover:bg-white/5 focus-visible:-outline-offset-2 sm:px-6"
       >
         <h2 className="font-semibold break-words transition-colors group-hover:text-blue-400">
           <span aria-hidden="true" className="text-blue-500">
@@ -23,7 +23,7 @@ function ProjectRow({ project }: { project: Project }) {
           </span>{" "}
           {name}
         </h2>
-        <p className="mt-1 text-gray-300">{description}</p>
+        <p className="mt-1 text-balance text-gray-300">{description}</p>
         {topics.length > 0 && (
           <p className="mt-2 text-sm text-gray-400">{topics.join(", ")}</p>
         )}
