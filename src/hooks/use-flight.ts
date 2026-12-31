@@ -6,10 +6,11 @@ export const RIGHT = 1;
 
 type Side = typeof LEFT | typeof RIGHT;
 
-const FLY = { duration: 0.7, ease: [0.6, 0, 0.3, 1] } as const;
+/** Off right away, then it settles. */
+const FLY = { duration: 0.45, ease: [0.2, 0.6, 0.3, 1] } as const;
 
-/** The jet lights up before the logo moves, and burns out as it stops. */
-const BURN = { duration: FLY.duration, times: [0, 0.15, 0.7, 1] };
+/** The jet lights up as the logo leaves, and burns out as it stops. */
+const BURN = { duration: FLY.duration, times: [0, 0.08, 0.6, 1] };
 
 /** Flies something from one side to the other. A flight always finishes, so it never turns around halfway. */
 export function useFlight() {

@@ -14,9 +14,8 @@ const IDLE = "ENGAGE LIGHT SPEED";
 const CHARGING = "WARP DRIVE CHARGING";
 const ACTIVATED = "WARP DRIVE ACTIVATED";
 
-// In milliseconds. Brushing past the button does nothing, and slipping off it for a moment doesn't either
-const HOVER_DELAY = 120;
-const LEAVE_DELAY = 250;
+/** In milliseconds, so slipping off the edge for a moment doesn't turn it around. */
+const LEAVE_DELAY = 150;
 
 interface WarpLinkProps {
   href: string;
@@ -37,11 +36,19 @@ export function WarpLink({ href, onLaunch }: WarpLinkProps) {
     return () => clearTimeout(timer.current);
   }, []);
 
-  const flyLater = (side: typeof LEFT | typeof RIGHT, delay: number) => {
+  const charge = () => {
     clearTimeout(timer.current);
 
     if (!isStill && !isActivated) {
-      timer.current = setTimeout(() => flyTo(side), delay);
+      flyTo(RIGHT);
+    }
+  };
+
+  const settle = () => {
+    clearTimeout(timer.current);
+
+    if (!isStill && !isActivated) {
+      timer.current = setTimeout(() => flyTo(LEFT), LEAVE_DELAY);
     }
   };
 
@@ -62,8 +69,8 @@ export function WarpLink({ href, onLaunch }: WarpLinkProps) {
   return (
     <MotionLink
       href={href}
-      onHoverStart={() => flyLater(RIGHT, HOVER_DELAY)}
-      onHoverEnd={() => flyLater(LEFT, LEAVE_DELAY)}
+      onHoverStart={charge}
+      onHoverEnd={settle}
       onClick={handleClick}
       className={`${PILL} mt-8 overflow-hidden sm:mt-9`}
     >
