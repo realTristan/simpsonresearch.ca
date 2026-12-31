@@ -1,7 +1,8 @@
 import { LIGHT_SPEED_DURATION } from "@/lib/light-speed";
-import { setUpProgram, type Uniforms } from "./program";
+import { Drift } from "./drift";
+import { setUpProgram, type Program } from "./program";
+import { getShape, type Shape } from "./shape";
 import { VALUES_PER_STAR } from "./stars";
-import { Wakes } from "./wakes";
 
 const FRAME_MS = 1000 / 60;
 const MAX_STEP = 3;
@@ -14,18 +15,13 @@ const LIGHT_SPEED_SPIN = 0.03;
 /** Far enough to fly through every star. */
 const FULL_APPROACH = 1.2;
 
-// Wide screens see it tilted. Phones see it from above, so it fills the height
-const WIDE = { span: 0.76, flatness: 0.62 };
-const NARROW = { span: 1.3, flatness: 1 };
-const NARROW_WIDTH = 640;
-const MAX_HEIGHT_USED = 0.92;
-
-/** The logo as a galaxy that turns, scatters under the pointer and rushes past. */
+/** The logo as a galaxy that turns, flows with the pointer and rushes past. */
 export class Galaxy {
-  private readonly wakes = new Wakes();
+  private readonly drift: Drift;
   private readonly starCount: number;
-  private readonly uniforms: Uniforms;
+  private readonly program: Program;
 
+  private shape: Shape = { span: 0, flatness: 1 };
   private angle = 0;
   private lightSpeedStart: number | null = null;
   private lastTime = 0;
@@ -37,7 +33,9 @@ export class Galaxy {
     stars: Float32Array<ArrayBuffer>,
   ) {
     this.starCount = stars.length / VALUES_PER_STAR;
-    this.uniforms = setUpProgram(gl, stars);
+    this.drift = new Drift(stars);
+    this.program = setUpProgram(gl, stars);
+    this.program.uploadOffsets(this.drift.offsets);
     this.resize();
   }
 
@@ -56,25 +54,27 @@ export class Galaxy {
   }
 
   /** Takes a point on the screen, in pixels. */
-  touch(clientX: number, clientY: number) {
+  movePointer(clientX: number, clientY: number) {
     const { left, top, width, height } = this.canvas.getBoundingClientRect();
 
-    this.wakes.moveTo({
+    this.drift.movePointer({
       x: clientX - left - width / 2,
       y: height / 2 - (clientY - top),
     });
   }
 
-  release() {
-    this.wakes.release();
+  releasePointer() {
+    this.drift.releasePointer();
   }
 
   resize() {
-    const { canvas, gl, uniforms } = this;
+    const { canvas, gl } = this;
+    const { uniforms } = this.program;
     const { clientWidth: width, clientHeight: height } = canvas;
     const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-    const shape = width < NARROW_WIDTH ? NARROW : WIDE;
-    const tallestSpan = (height * MAX_HEIGHT_USED) / shape.flatness;
+
+    this.shape = getShape(width, height);
+    this.drift.resize(width, height);
 
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
@@ -82,8 +82,8 @@ export class Galaxy {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uniforms.view, width, height);
     gl.uniform1f(uniforms.pixelRatio, pixelRatio);
-    gl.uniform1f(uniforms.span, Math.min(width * shape.span, tallestSpan));
-    gl.uniform1f(uniforms.flatness, shape.flatness);
+    gl.uniform1f(uniforms.span, this.shape.span);
+    gl.uniform1f(uniforms.flatness, this.shape.flatness);
 
     this.draw(0);
   }
@@ -97,11 +97,19 @@ export class Galaxy {
 
     this.lastTime = time;
     this.angle += (CRUISE_SPIN + LIGHT_SPEED_SPIN * speedUp) * step;
-    this.wakes.update(step);
+    this.flow(step);
     this.draw(speedUp * FULL_APPROACH);
 
     this.frame = requestAnimationFrame(this.animate);
   };
+
+  private flow(step: number) {
+    const hasMoved = this.drift.update(step, this.angle, this.shape);
+
+    if (hasMoved) {
+      this.program.uploadOffsets(this.drift.offsets);
+    }
+  }
 
   /** From 0 when it's cruising to 1 when it's flown past. */
   private getLightSpeedProgress(time: number) {
@@ -115,11 +123,11 @@ export class Galaxy {
   }
 
   private draw(approach: number) {
-    const { gl, uniforms } = this;
+    const { gl } = this;
+    const { uniforms } = this.program;
 
     gl.uniform1f(uniforms.angle, this.angle);
     gl.uniform1f(uniforms.approach, approach);
-    gl.uniform3fv(uniforms.wakes, this.wakes.values);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.POINTS, 0, this.starCount);
   }

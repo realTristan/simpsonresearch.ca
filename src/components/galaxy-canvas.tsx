@@ -21,6 +21,11 @@ function getStarCount({ clientWidth, clientHeight }: HTMLCanvasElement) {
   return Math.min(Math.max(count, MIN_STARS), MAX_STARS);
 }
 
+/** Pressing a button shouldn't stir the stars under it. */
+function isOnControl({ target }: Event) {
+  return target instanceof Element && target.closest("a, button") !== null;
+}
+
 /** Runs the galaxy until the signal stops it. */
 function runGalaxy(
   canvas: HTMLCanvasElement,
@@ -41,16 +46,22 @@ function runGalaxy(
 
   const handleMouse = (event: PointerEvent) => {
     if (event.pointerType !== "touch") {
-      galaxy.touch(event.clientX, event.clientY);
+      galaxy.movePointer(event.clientX, event.clientY);
     }
   };
 
   // Pointer events stop once a phone thinks you're scrolling. These don't
-  const handleFinger = ({ touches: [finger] }: TouchEvent) => {
-    galaxy.touch(finger.clientX, finger.clientY);
+  const handleFinger = (event: TouchEvent) => {
+    const [finger] = event.touches;
+
+    if (isOnControl(event)) {
+      return;
+    }
+
+    galaxy.movePointer(finger.clientX, finger.clientY);
   };
 
-  const release = () => galaxy.release();
+  const release = () => galaxy.releasePointer();
   const page = document.documentElement;
 
   window.addEventListener("pointermove", handleMouse, listener);
