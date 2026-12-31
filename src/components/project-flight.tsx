@@ -79,7 +79,7 @@ function ProjectStop({
     >
       <span
         style={size}
-        className="mb-5 block overflow-hidden rounded-2xl bg-white/5 shadow-[0_0_6rem_-1rem] shadow-blue-500/40 transition-shadow duration-500 group-hover:shadow-blue-400/80 sm:mb-7"
+        className="mb-5 block overflow-hidden rounded-2xl bg-white/5 outline outline-white/10 sm:mb-7"
       >
         <Image
           src={screenshot.image}
