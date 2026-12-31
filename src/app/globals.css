@@ -50,7 +50,7 @@ body:has([data-replaces-stars="true"]) .star-canvas {
 /* At light speed they join in as the galaxy's last stars fly past, and stay for the next page */
 body:has(.leaving) .star-canvas {
   opacity: 1;
-  transition-delay: 1.3s;
+  transition-delay: 1.9s;
 }
 
 /* A light that follows the mouse over the cards */
