@@ -1,3 +1,4 @@
+import { DIVE_TIME, FUNNEL } from "@/lib/light-speed";
 import { FLIGHT_SHARE, GROW_SHARE } from "./escape";
 import { ROLL } from "./shape";
 
@@ -30,10 +31,8 @@ const STAR = `
   const float JET_LENGTH = 0.2;
   const float FLY_IN_TIME = 1.0 - LAST_JET - JET_LENGTH;
 
-  // How much deeper the middle of the galaxy is than its edge, and how much of the time
-  // it takes to get there. The galaxy is gone before the next page opens
-  const float FUNNEL = 2.5;
-  const float DIVE_TIME = 0.95;
+  const float FUNNEL = ${FUNNEL};
+  const float DIVE_TIME = ${DIVE_TIME};
 
   vec2 rotate(vec2 point, float turn) {
     float c = cos(turn);

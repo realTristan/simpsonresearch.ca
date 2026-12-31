@@ -1,4 +1,9 @@
-import { LIGHT_SPEED_DURATION, type PeeledStar } from "@/lib/light-speed";
+import {
+  DIVE_TIME,
+  FUNNEL,
+  LIGHT_SPEED_DURATION,
+  type PeeledStar,
+} from "@/lib/light-speed";
 
 export const STAR_COUNT = 600;
 const STAR_RADIUS = 0.17;
@@ -27,8 +32,15 @@ const WARP_LEFT = 0.97;
 /** At light speed, new stars come out of the middle of the galaxy. */
 const WARP_SPREAD = 30;
 
-/** How far away the galaxy's stars are when light speed engages. The farther, the later they shoot past. */
-const FARTHEST_PEELED = 6 * FAR;
+/** How long it takes to get to full speed, together with the dive into the galaxy. */
+const DIVE_DURATION = LIGHT_SPEED_DURATION * DIVE_TIME;
+
+/** The distance to the edge of the galaxy. With this one, its stars and these move as one. */
+const GALAXY_DISTANCE =
+  (WARP_SPEED * DIVE_DURATION) / FRAME_MS / (2 * (1 + FUNNEL));
+
+/** Some stars trail behind the galaxy by up to this many times that distance, so they keep on coming. */
+const TRAIL = 3;
 
 /** Stars wait up to this distance before they come out again, so there aren't too many. */
 const WARP_GAP = 2 * FAR;
@@ -69,6 +81,14 @@ function createStar(): Star {
   };
 }
 
+/** Lets a star come out of the middle of the galaxy. */
+function sendThroughMiddle(star: Star) {
+  star.x = randomOffset(WARP_SPREAD);
+  star.y = randomOffset(WARP_SPREAD);
+  star.depth = FAR + Math.random() * WARP_GAP;
+  star.glow = 0;
+}
+
 /** Stars flying towards the viewer. */
 export class StarField {
   private readonly stars = Array.from({ length: STAR_COUNT }, createStar);
@@ -77,7 +97,7 @@ export class StarField {
   private height = 0;
   private boost = 0;
   private warp = 0;
-  private warpEnd = 0;
+  private warpEnd = -Infinity;
   private lastTime = 0;
   private frame = 0;
 
@@ -104,22 +124,17 @@ export class StarField {
   }
 
   engageLightSpeed() {
-    this.warp = WARP_SPEED;
+    this.warp = 0;
     this.warpEnd = performance.now() + LIGHT_SPEED_DURATION;
 
-    for (const star of this.stars) {
-      star.x = randomOffset(WARP_SPREAD);
-      star.y = randomOffset(WARP_SPREAD);
-      star.depth = FAR + Math.random() * WARP_GAP;
-      star.glow = 0;
-    }
+    this.stars.forEach(sendThroughMiddle);
   }
 
   /** Puts stars exactly where they were in the galaxy, so they fly on from there. */
   takeStars(peeled: PeeledStar[]) {
-    peeled.forEach(({ color, opacity, x, y }, index) => {
+    peeled.forEach(({ color, opacity, distance, x, y }, index) => {
       const star = this.stars[index];
-      const depth = FAR + Math.random() * (FARTHEST_PEELED - FAR);
+      const depth = GALAXY_DISTANCE * (distance + Math.random() * TRAIL);
       const scale = depth / this.focalLength;
 
       star.color = color;
@@ -151,7 +166,7 @@ export class StarField {
     this.lastTime = time;
 
     this.moveStars(step);
-    this.slowDown(step);
+    this.changeSpeed(step);
     this.draw();
 
     this.frame = requestAnimationFrame(this.animate);
@@ -163,7 +178,9 @@ export class StarField {
     for (const star of this.stars) {
       star.depth -= distance;
 
-      if (star.depth < NEAR) {
+      if (this.isWarping && !this.isOnScreen(this.project(star, star.depth))) {
+        sendThroughMiddle(star);
+      } else if (star.depth < NEAR) {
         this.replace(star, FAR - NEAR);
       } else if (distance < 0 && star.depth > FAR) {
         this.replace(star, NEAR - FAR);
@@ -171,12 +188,26 @@ export class StarField {
     }
   }
 
-  private slowDown(step: number) {
+  private changeSpeed(step: number) {
     this.boost *= BOOST_LEFT ** step;
 
-    if (this.lastTime > this.warpEnd) {
+    if (this.isWarping) {
+      this.warp = this.getDiveSpeed();
+    } else {
       this.warp *= WARP_LEFT ** step;
     }
+  }
+
+  /** Builds up evenly, just like the dive in the shader. */
+  private getDiveSpeed() {
+    const start = this.warpEnd - LIGHT_SPEED_DURATION;
+    const progress = (this.lastTime - start) / DIVE_DURATION;
+
+    return WARP_SPEED * Math.min(Math.max(progress, 0), 1);
+  }
+
+  private get isWarping() {
+    return this.lastTime < this.warpEnd;
   }
 
   private get extraSpeed() {
@@ -185,13 +216,10 @@ export class StarField {
 
   /** Starts over at the other end. */
   private replace(star: Star, move: number) {
-    const isWarping = this.lastTime < this.warpEnd;
-    const spread = isWarping ? WARP_SPREAD : SPREAD;
-
-    star.x = randomOffset(spread);
-    star.y = randomOffset(spread);
+    star.x = randomOffset();
+    star.y = randomOffset();
     star.glow = 0;
-    star.depth += move + (isWarping ? Math.random() * WARP_GAP : 0);
+    star.depth += move;
   }
 
   private draw() {

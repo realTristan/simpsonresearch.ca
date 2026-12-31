@@ -1,4 +1,4 @@
-import type { PeeledStar } from "@/lib/light-speed";
+import { FUNNEL, type PeeledStar } from "@/lib/light-speed";
 import { VALUES_PER_OFFSET } from "./drift";
 import { getFlight } from "./escape";
 import { ROLL, type Shape } from "./shape";
@@ -43,6 +43,7 @@ function peelStar(index: number, pose: Pose): PeeledStar {
 
   return {
     color: `rgb(${channels.join(" ")})`,
+    distance: 1 + FUNNEL * (1 - Math.min(Math.hypot(x, y) * 2, 1)),
     opacity: MIN_OPACITY + (1 - MIN_OPACITY) * Math.max(brightness, flight),
     x: rolled.x * scale + offsetX,
     y: -(rolled.y * scale + offsetY),
