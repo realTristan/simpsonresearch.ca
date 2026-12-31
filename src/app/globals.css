@@ -1,42 +1,26 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-body {
-  overflow-x: hidden;
-  background-color: black;
+@theme inline {
+  --font-sans: var(--font-poppins), sans-serif;
 }
 
-.fade-in {
-  animation: fadeIn ease 5s;
-  -webkit-animation: fadeIn ease 5s;
-  -moz-animation: fadeIn ease 5s;
-  -o-animation: fadeIn ease 5s;
-  -ms-animation: fadeIn ease 5s;
+:root {
+  color-scheme: dark;
 }
 
-.fade-out {
-  animation: fadeOut ease 5s;
-  -webkit-animation: fadeOut ease 5s;
-  -moz-animation: fadeOut ease 5s;
-  -o-animation: fadeOut ease 5s;
-  -ms-animation: fadeOut ease 5s;
+:focus-visible {
+  outline: 2px solid var(--color-blue-500);
+  outline-offset: 4px;
 }
 
-@keyframes fadeOut {
-  0% {
-    opacity: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in {
+    animation: fade-in 1s ease-out;
   }
-  100% {
+}
+
+@keyframes fade-in {
+  from {
     opacity: 0;
-  }
-}
-
-@keyframes fadeIn {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
   }
 }

@@ -1,16 +1,25 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
+import { StarField } from "@/components/star-field";
 import "./globals.css";
 
 const poppins = Poppins({
   subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+  weight: ["300", "400", "600", "900"],
+  variable: "--font-poppins",
 });
 
+const description =
+  "Open source projects by Simpson Research, from search engines to physics simulations.";
+
 export const metadata: Metadata = {
-  title: "Simpson Research",
-  description: "Simpson Research",
+  metadataBase: new URL("https://simpsonresearch.ca"),
+  title: { default: "Simpson Research", template: "%s | Simpson Research" },
+  description,
+  openGraph: { title: "Simpson Research", description, type: "website" },
 };
+
+export const viewport: Viewport = { themeColor: "#000000" };
 
 export default function RootLayout({
   children,
@@ -18,8 +27,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={poppins.className}>{children}</body>
+    <html lang="en" className={poppins.variable}>
+      <body className="bg-black font-sans text-white antialiased">
+        <StarField />
+        {children}
+      </body>
     </html>
   );
 }

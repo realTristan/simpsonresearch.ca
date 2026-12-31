@@ -3,6 +3,16 @@
 
 https://github.com/realTristan/simpsonresearch/assets/75189508/df0068f5-6925-4624-8268-76d704a6ce5f
 
+# Setup
+You need Node.js 22 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000. The project list comes from GitHub and refreshes every hour, so there is nothing to configure. `simpsonresearch.ca/<repo>` opens that repo on GitHub.
+
 # License
 MIT License
 

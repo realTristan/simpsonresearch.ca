@@ -1,20 +1,9 @@
-"use client";
+import { Hero } from "@/components/hero";
 
-import { LightSpeedState } from "@/lib/types/types";
-import { signal } from "@preact/signals";
-import SceneCanvas from "@/components/SceneCanvas";
-import Page from "@/components/Page";
-
-export default function Home() {
-  const lightSpeed = signal(LightSpeedState.DEFAULT);
-
+export default function HomePage() {
   return (
-    <>
-      <main className="fade-in flex min-h-screen flex-col items-center justify-center p-24">
-        <Page lightSpeed={lightSpeed} />
-      </main>
-
-      <SceneCanvas lightSpeed={lightSpeed} />
-    </>
+    <main className="fade-in flex min-h-svh items-center justify-center px-4 py-16">
+      <Hero />
+    </main>
   );
 }
