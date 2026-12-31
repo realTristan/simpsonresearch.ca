@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import WebGL from "three/addons/capabilities/WebGL.js";
+import { GalaxyLoader } from "@/components/galaxy-loader";
 import { Galaxy } from "@/lib/galaxy/galaxy";
 import { createStars } from "@/lib/galaxy/stars";
 import { LIGHT_SPEED_EVENT, PEEL_EVENT } from "@/lib/light-speed";
@@ -135,18 +136,28 @@ function GalaxyScene({
 /** The stars, once the galaxy is needed. Without WebGL, the page keeps its background stars. */
 function useStars(isNeeded: boolean) {
   const [stars, setStars] = useState<Float32Array | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
-    if (!isNeeded || stars || !WebGL.isWebGL2Available()) {
+    if (!isNeeded || stars || hasFailed) {
       return;
     }
 
-    createStars(getStarCount())
-      .then(setStars)
-      .catch((error) => console.error("No galaxy:", error));
-  }, [isNeeded, stars]);
+    const load = async () => {
+      if (!WebGL.isWebGL2Available()) {
+        throw new Error("This browser doesn't have WebGL");
+      }
 
-  return stars;
+      setStars(await createStars(getStarCount()));
+    };
+
+    load().catch((error) => {
+      console.warn("No galaxy:", error);
+      setHasFailed(true);
+    });
+  }, [isNeeded, stars, hasFailed]);
+
+  return { stars, hasFailed };
 }
 
 /**
@@ -155,26 +166,32 @@ function useStars(isNeeded: boolean) {
  */
 export function GalaxyCanvas() {
   const isHome = usePathname() === "/";
-  const stars = useStars(isHome);
+  const { stars, hasFailed } = useStars(isHome);
+  const loader = isHome && (
+    <GalaxyLoader isDone={Boolean(stars) || hasFailed} />
+  );
   const isStill = Boolean(useReducedMotion());
 
   if (!stars) {
-    return null;
+    return loader;
   }
 
   return (
-    <div
-      aria-hidden="true"
-      data-replaces-stars={isHome}
-      className={`pointer-events-none fixed inset-x-0 top-0 -z-10 h-svh ${isHome ? "" : "invisible"}`}
-    >
-      <Canvas
-        dpr={PIXEL_RATIOS}
-        frameloop={isHome && !isStill ? "always" : "demand"}
-        gl={{ antialias: false }}
+    <>
+      {loader}
+      <div
+        aria-hidden="true"
+        data-replaces-stars={isHome}
+        className={`pointer-events-none fixed inset-x-0 top-0 -z-10 h-svh ${isHome ? "" : "invisible"}`}
       >
-        {isHome && <GalaxyScene stars={stars} isStill={isStill} />}
-      </Canvas>
-    </div>
+        <Canvas
+          dpr={PIXEL_RATIOS}
+          frameloop={isHome && !isStill ? "always" : "demand"}
+          gl={{ antialias: false }}
+        >
+          {isHome && <GalaxyScene stars={stars} isStill={isStill} />}
+        </Canvas>
+      </div>
+    </>
   );
 }
