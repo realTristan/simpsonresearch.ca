@@ -1,7 +1,8 @@
 import { FLIGHT_SHARE, GROW_SHARE } from "./escape";
 import { ROLL } from "./shape";
 
-export const VERTEX_SHADER = `
+/** Where a star is, for both the stars and their streaks. */
+const STAR = `
   attribute vec3 color;
   attribute float brightness;
   attribute vec2 offset;
@@ -13,14 +14,16 @@ export const VERTEX_SHADER = `
   uniform float angle;
   uniform float approach;
   uniform float age;
-
-  varying vec4 tint;
+  uniform float lightSpeed;
 
   const float ROLL = ${ROLL};
   const float CLOSEST = 0.04;
-  const float BIGGEST = 7.0;
   const float FLIGHT_SHARE = ${FLIGHT_SHARE};
   const float GROW_SHARE = ${GROW_SHARE};
+
+  // Shares of the time that light speed takes
+  const float LAST_LAUNCH = 0.95;
+  const float LAUNCH_TIME = 0.4;
 
   vec2 rotate(vec2 point, float turn) {
     float c = cos(turn);
@@ -35,16 +38,44 @@ export const VERTEX_SHADER = `
   }
 
   // From 0 in the galaxy to 1 at the viewer. It starts slow, then speeds up
-  float getFlight(float life) {
-    float progress = max(life - (1.0 - FLIGHT_SHARE), 0.0) / FLIGHT_SHARE;
+  float getFlight() {
+    float progress = max(getLife() - (1.0 - FLIGHT_SHARE), 0.0) / FLIGHT_SHARE;
 
     return progress * progress;
   }
 
+  // The same at light speed, when every star leaves. A few go first, then more and more
+  float getLaunch(float time) {
+    float start = sqrt(fract(brightness * 41.0)) * LAST_LAUNCH;
+    float progress = clamp((time - start) / LAUNCH_TIME, 0.0, 1.0);
+
+    return progress * progress;
+  }
+
+  float getDepth(float time) {
+    float depth = 1.0 + position.z - approach;
+
+    return depth * (1.0 - getFlight()) * (1.0 - getLaunch(time));
+  }
+
+  // In pixels from the middle
+  vec2 getPoint(float depth) {
+    vec2 point = rotate(position.xy, angle);
+    point.y *= flatness;
+
+    return rotate(point, ROLL) * span / depth + offset;
+  }
+`;
+
+export const STAR_VERTEX_SHADER = `
+  ${STAR}
+
+  varying vec4 tint;
+
+  const float BIGGEST = 7.0;
+
   void main() {
-    float life = getLife();
-    float flight = getFlight(life);
-    float depth = (1.0 + position.z) * (1.0 - flight) - approach;
+    float depth = getDepth(lightSpeed);
 
     if (depth < CLOSEST) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -54,29 +85,71 @@ export const VERTEX_SHADER = `
       return;
     }
 
-    vec2 point = rotate(position.xy, angle);
-    point.y *= flatness;
-    point = rotate(point, ROLL) * span / depth;
-    point += offset;
-
     float diameter = 0.7 + 3.2 * brightness * brightness * brightness;
     float size = min(diameter / sqrt(depth), BIGGEST);
-    float glow = smoothstep(0.0, GROW_SHARE, life);
+    float glow = smoothstep(0.0, GROW_SHARE, getLife());
 
-    gl_Position = vec4(point * 2.0 / view, 0.0, 1.0);
+    gl_Position = vec4(getPoint(depth) * 2.0 / view, 0.0, 1.0);
     gl_PointSize = max(size * pixelRatio, 1.5);
-    tint = vec4(color, (0.35 + 0.65 * max(brightness, flight)) * glow);
+    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow);
   }
 `;
 
-export const FRAGMENT_SHADER = `
-  precision mediump float;
-
+export const STAR_FRAGMENT_SHADER = `
   varying vec4 tint;
 
   void main() {
     float distance = length(gl_PointCoord - 0.5);
     float alpha = tint.a * smoothstep(0.5, 0.25, distance);
+
+    gl_FragColor = vec4(tint.rgb * alpha, alpha);
+  }
+`;
+
+export const STREAK_VERTEX_SHADER = `
+  ${STAR}
+
+  // Across the streak from -1 to 1, and along it from 0 to 1
+  attribute vec2 corner;
+
+  varying vec4 tint;
+  varying float across;
+
+  // How far back in time the streak reaches
+  const float TAIL_TIME = 0.045;
+  const float WIDTH = 1.1;
+  const float WIDEST = 3.5;
+
+  void main() {
+    vec2 head = getPoint(max(getDepth(lightSpeed), CLOSEST));
+    vec2 tail = getPoint(max(getDepth(lightSpeed - TAIL_TIME), CLOSEST));
+    vec2 streak = head - tail;
+    float streakLength = length(streak);
+
+    if (streakLength < 1.0) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      tint = vec4(0.0);
+      across = 0.0;
+
+      return;
+    }
+
+    vec2 side = vec2(-streak.y, streak.x) / streakLength;
+    float width = min(WIDTH + streakLength * 0.008, WIDEST);
+    vec2 point = mix(tail, head, corner.y) + side * corner.x * width;
+
+    gl_Position = vec4(point * 2.0 / view, 0.0, 1.0);
+    tint = vec4(color, corner.y * smoothstep(1.0, 12.0, streakLength));
+    across = corner.x;
+  }
+`;
+
+export const STREAK_FRAGMENT_SHADER = `
+  varying vec4 tint;
+  varying float across;
+
+  void main() {
+    float alpha = tint.a * (1.0 - across * across);
 
     gl_FragColor = vec4(tint.rgb * alpha, alpha);
   }

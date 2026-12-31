@@ -32,11 +32,10 @@ const REST = 0.2;
 /** How far the stops lean towards the mouse, in degrees. */
 const LEAN = 5;
 
-// How a stop looks from this many stops away. It's behind you below 0
-const DISTANCES = [-0.55, -0.12, 0, 0.35, 0.85];
-const OPACITIES = [0, 1, 1, 1, 0];
-const SIDEWAYS = [38, 8, 0, 5, 14];
-const TURNS = [-21, -4, 0, 13, 32];
+// How a stop fades in from the distance, and out as you fly through it. It's behind
+// you below 0. The next one only shows up once the last one is gone
+const DISTANCES = [-0.45, -0.12, 0.12, 0.55];
+const OPACITIES = [0, 1, 1, 0];
 
 function easeInOut(progress: number) {
   return progress * progress * (3 - 2 * progress);
@@ -62,34 +61,18 @@ interface StopProps {
   children: ReactNode;
 }
 
-/** Comes from one side and passes you on the same side, taking turns. */
+/** Comes straight at you from the middle of the stars. */
 function Stop({ index, camera, children }: StopProps) {
-  const side = index % 2 === 0 ? -1 : 1;
   const distance = useTransform(camera, (position) => index - position);
   const opacity = useTransform(distance, DISTANCES, OPACITIES);
-
-  const style = {
-    opacity,
-    scale: useTransform(distance, getScale),
-    x: useTransform(
-      distance,
-      DISTANCES,
-      SIDEWAYS.map((share) => `${side * share}vw`),
-    ),
-    rotateY: useTransform(
-      distance,
-      DISTANCES,
-      TURNS.map((turn) => side * turn),
-    ),
-    pointerEvents: useTransform(opacity, (value) =>
-      value > 0.5 ? "auto" : "none",
-    ),
-    zIndex: -index,
-  };
+  const scale = useTransform(distance, getScale);
+  const pointerEvents = useTransform(opacity, (value) =>
+    value > 0.5 ? "auto" : "none",
+  );
 
   return (
     <motion.li
-      style={style}
+      style={{ opacity, scale, pointerEvents, zIndex: -index }}
       className="flight-stop flex items-center justify-center px-4 sm:px-6"
     >
       {children}

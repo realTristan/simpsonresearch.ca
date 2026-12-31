@@ -22,7 +22,7 @@ label[for],
   outline-offset: 4px;
 }
 
-/* On the home page, the stars come out of the galaxy instead */
+/* On the home page, every star comes out of the galaxy instead */
 body:has([data-replaces-stars="true"]) .star-canvas {
   opacity: 0;
 }

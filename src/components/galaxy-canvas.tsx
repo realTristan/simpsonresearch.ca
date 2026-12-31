@@ -145,15 +145,6 @@ function useStars() {
 export function GalaxyCanvas() {
   const stars = useStars();
   const isStill = Boolean(useReducedMotion());
-  const [isLeaving, setIsLeaving] = useState(false);
-
-  useEffect(() => {
-    const leave = () => setIsLeaving(true);
-
-    window.addEventListener(LIGHT_SPEED_EVENT, leave);
-
-    return () => window.removeEventListener(LIGHT_SPEED_EVENT, leave);
-  }, []);
 
   if (!stars) {
     return null;
@@ -162,7 +153,7 @@ export function GalaxyCanvas() {
   return (
     <div
       aria-hidden="true"
-      data-replaces-stars={!isLeaving}
+      data-replaces-stars="true"
       className="fade-in pointer-events-none absolute inset-0 -z-10"
     >
       <Canvas
