@@ -23,10 +23,13 @@ const FRAMES_PER_SECOND = 60;
 const MAX_STEP = 3;
 
 // Radians per 1/60 of a second
-const SPIN = 0.0009;
+const CRUISE_SPIN = 0.0009;
+
+// At light speed it builds up, then eases off again. With much more, it's dizzying
+const LIGHT_SPEED_SPIN = 0.036;
 
 /** How long the galaxy takes to grow out of its middle, in milliseconds. */
-const ARRIVAL_DURATION = 2200;
+const ARRIVAL_DURATION = 2800;
 
 /** How far into the galaxy light speed goes, while the stars fly out of it. */
 const FULL_APPROACH = 0.45;
@@ -117,8 +120,9 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
     const now = performance.now();
     const lightSpeed = this.getLightSpeedProgress(now);
     const speedUp = lightSpeed ** 2;
+    const extraSpin = LIGHT_SPEED_SPIN * lightSpeed * (1 - lightSpeed);
 
-    uniforms.angle.value += SPIN * step;
+    uniforms.angle.value += (CRUISE_SPIN + extraSpin) * step;
     uniforms.approach.value = speedUp * FULL_APPROACH;
     uniforms.lightSpeed.value = lightSpeed;
     uniforms.arrival.value = this.getArrivalProgress(now);

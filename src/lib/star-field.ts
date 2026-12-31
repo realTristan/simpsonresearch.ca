@@ -1,3 +1,5 @@
+import { LIGHT_SPEED_DURATION } from "@/lib/light-speed";
+
 const STAR_COUNT = 600;
 const STAR_RADIUS = 0.17;
 const SPREAD = 300;
@@ -16,9 +18,14 @@ const COLORS = ["#ffffff", "#ffffff", "#5ec8ff", "#2f7bff"];
 const SCROLL_BOOST = 0.012;
 const MAX_BOOST = 6;
 const BOOST_LEFT = 0.92;
-const BOOST_STRETCH = 1.2;
+const STRETCH = 1.2;
+
+/** Light speed carries on into the next page, then takes a few seconds to wear off. */
+const WARP_SPEED = 6;
+const WARP_LEFT = 0.975;
 
 const MIN_LINE_WIDTH = 1.25;
+const MAX_LINE_WIDTH = 4;
 const DISTANCE_FADE = 0.6;
 const MAX_PIXEL_RATIO = 2;
 
@@ -49,6 +56,8 @@ export class StarField {
   private width = 0;
   private height = 0;
   private boost = 0;
+  private warp = 0;
+  private warpEnd = 0;
   private lastTime = 0;
   private frame = 0;
 
@@ -74,6 +83,11 @@ export class StarField {
     this.boost = Math.min(Math.max(boost, -MAX_BOOST), MAX_BOOST);
   }
 
+  engageLightSpeed() {
+    this.warp = WARP_SPEED;
+    this.warpEnd = performance.now() + LIGHT_SPEED_DURATION;
+  }
+
   resize() {
     const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
 
@@ -95,15 +109,14 @@ export class StarField {
     this.lastTime = time;
 
     this.moveStars(step);
+    this.slowDown(step);
     this.draw();
 
     this.frame = requestAnimationFrame(this.animate);
   };
 
   private moveStars(step: number) {
-    const distance = (CRUISE_SPEED + this.boost) * step;
-
-    this.boost *= BOOST_LEFT ** step;
+    const distance = (CRUISE_SPEED + this.extraSpeed) * step;
 
     for (const star of this.stars) {
       star.depth -= distance;
@@ -114,6 +127,18 @@ export class StarField {
         this.replace(star, NEAR - FAR);
       }
     }
+  }
+
+  private slowDown(step: number) {
+    this.boost *= BOOST_LEFT ** step;
+
+    if (this.lastTime > this.warpEnd) {
+      this.warp *= WARP_LEFT ** step;
+    }
+  }
+
+  private get extraSpeed() {
+    return this.boost + this.warp;
   }
 
   /** Starts over at the other end. */
@@ -132,7 +157,7 @@ export class StarField {
   }
 
   private drawStar(star: Star) {
-    const length = STAR_RADIUS + Math.abs(this.boost) * BOOST_STRETCH;
+    const length = STAR_RADIUS + Math.abs(this.extraSpeed) * STRETCH;
     const front = this.project(star, Math.max(star.depth - length, NEAR));
     const back = this.project(star, star.depth + length);
 
@@ -144,7 +169,10 @@ export class StarField {
 
     this.context.strokeStyle = star.color;
     this.context.globalAlpha = 1 - (star.depth / FAR) * DISTANCE_FADE;
-    this.context.lineWidth = Math.max(diameter, MIN_LINE_WIDTH);
+    this.context.lineWidth = Math.min(
+      Math.max(diameter, MIN_LINE_WIDTH),
+      MAX_LINE_WIDTH,
+    );
     this.context.beginPath();
     this.context.moveTo(back.x, back.y);
     this.context.lineTo(front.x, front.y);
