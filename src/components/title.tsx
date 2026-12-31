@@ -8,7 +8,7 @@ interface TitleProps {
 export function Title({ children, className }: TitleProps) {
   return (
     <h1
-      className={`-mr-[0.05em] font-black tracking-wider whitespace-nowrap ${className}`}
+      className={`-mr-[0.03em] leading-[0.95] font-black tracking-[0.03em] whitespace-nowrap ${className}`}
     >
       {children}
     </h1>
