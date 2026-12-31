@@ -18,13 +18,17 @@ const STAR = `
 
   const float ROLL = ${ROLL};
   const float CLOSEST = 0.04;
+  const float TURN = 6.2831853;
 
   const float FLIGHT_SHARE = ${FLIGHT_SHARE};
   const float GROW_SHARE = ${GROW_SHARE};
 
-  // The way in, as shares of its time. The stars set off one after the other
-  const float LAST_START = 0.45;
-  const float FLY_IN_TIME = 1.0 - LAST_START;
+  // The stars shoot in as a few jets, one after the other. These are shares of the way in
+  const float JETS = 5.0;
+  const float JET_WIDTH = 0.05;
+  const float LAST_JET = 0.3;
+  const float JET_LENGTH = 0.2;
+  const float FLY_IN_TIME = 1.0 - LAST_JET - JET_LENGTH;
 
   // How much deeper the middle of the galaxy is than its edge, and how much of the time
   // it takes to get there. The galaxy is gone before the next page opens
@@ -62,35 +66,46 @@ const STAR = `
     return getDistance(time) < CLOSEST || getFlight() > 1.0 - CLOSEST;
   }
 
-  // In pixels from the middle
-  vec2 getHome() {
-    vec2 point = rotate(position.xy, angle);
-    point.y *= flatness;
+  // Turns and tilts a point with the galaxy, in pixels from the middle
+  vec2 tilt(vec2 point) {
+    vec2 turned = rotate(point, angle);
+    turned.y *= flatness;
 
-    return rotate(point, ROLL) * span / ((1.0 + position.z) * (1.0 - getFlight())) + offset;
+    return rotate(turned, ROLL) * span;
   }
 
-  // Just off the screen, on the side of the star's place
-  vec2 getEntrance(vec2 home) {
-    float turn = (fract(brightness * 59.0) - 0.5) * 1.2;
-    float distance = length(view) * (0.52 + 0.2 * fract(brightness * 83.0));
+  vec2 getHome() {
+    return tilt(position.xy) / ((1.0 + position.z) * (1.0 - getFlight())) + offset;
+  }
 
-    return rotate(normalize(home), turn) * distance;
+  // Each jet fills the slice of the galaxy that it's closest to
+  float getJet() {
+    return floor(fract(atan(position.y, position.x) / TURN) * JETS);
+  }
+
+  // Just off the screen, in line with the middle of the slice
+  vec2 getEntrance() {
+    float turn = (getJet() + 0.5) / JETS * TURN;
+    vec2 direction = normalize(tilt(vec2(cos(turn), sin(turn))));
+    vec2 toEdge = 0.5 * view / max(abs(direction), 0.001);
+    vec2 scatter = vec2(fract(brightness * 59.0), fract(brightness * 83.0)) - 0.5;
+
+    return direction * min(toEdge.x, toEdge.y) * 1.15 + scatter * JET_WIDTH * length(view);
   }
 
   // From 0 off the screen to 1 in its place. Fast at first, then it settles
-  float getArrival() {
-    float start = fract(brightness * 41.0) * LAST_START;
-    float left = 1.0 - clamp((arrival - start) / FLY_IN_TIME, 0.0, 1.0);
+  float getArrival(float time) {
+    float start = getJet() / (JETS - 1.0) * LAST_JET + fract(brightness * 41.0) * JET_LENGTH;
+    float left = 1.0 - clamp((time - start) / FLY_IN_TIME, 0.0, 1.0);
 
     return 1.0 - left * left * left;
   }
 
-  vec2 getPoint(float time) {
-    vec2 home = getHome();
-    vec2 point = mix(getEntrance(home), home, getArrival());
+  // At these shares of the way in, and of light speed
+  vec2 getPoint(float arrivalTime, float lightSpeedTime) {
+    vec2 point = mix(getEntrance(), getHome(), getArrival(arrivalTime));
 
-    return point / max(getDistance(time), CLOSEST);
+    return point / max(getDistance(lightSpeedTime), CLOSEST);
   }
 `;
 
@@ -115,7 +130,7 @@ export const STAR_VERTEX_SHADER = `
     float size = min(diameter * sqrt(nearness), BIGGEST);
     float glow = smoothstep(0.0, GROW_SHARE, getLife());
 
-    gl_Position = vec4(getPoint(lightSpeed) * 2.0 / view, 0.0, 1.0);
+    gl_Position = vec4(getPoint(arrival, lightSpeed) * 2.0 / view, 0.0, 1.0);
     gl_PointSize = max(size * pixelRatio, 1.5);
     tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow);
   }
@@ -143,12 +158,13 @@ export const STREAK_VERTEX_SHADER = `
 
   // How far back in time the streak reaches
   const float TAIL_TIME = 0.045;
+  const float ARRIVAL_TAIL_TIME = 0.025;
   const float WIDTH = 1.1;
   const float WIDEST = 3.5;
 
   void main() {
-    vec2 head = getPoint(lightSpeed);
-    vec2 tail = getPoint(max(lightSpeed - TAIL_TIME, 0.0));
+    vec2 head = getPoint(arrival, lightSpeed);
+    vec2 tail = getPoint(max(arrival - ARRIVAL_TAIL_TIME, 0.0), max(lightSpeed - TAIL_TIME, 0.0));
     vec2 streak = head - tail;
     float streakLength = length(streak);
 

@@ -32,6 +32,9 @@ const REST = 0.2;
 /** How far the stops lean towards the mouse, in degrees. */
 const LEAN = 5;
 
+/** The tallest a screenshot gets. Short screens keep 12rem for the text under it. */
+const MAX_HEIGHT = "min(54svh, 100svh - 12rem)";
+
 // How a stop fades in from the distance, and out as you fly through it. It's behind
 // you below 0. The next one only shows up once the last one is gone
 const DISTANCES = [-0.45, -0.12, 0.12, 0.55];
@@ -84,7 +87,7 @@ function ScrollHint() {
   return (
     <p
       aria-hidden="true"
-      className="flight-hint absolute inset-x-0 bottom-8 flex flex-col items-center gap-2 font-medium text-gray-300"
+      className="flight-hint absolute inset-x-0 bottom-[min(2rem,50svh-6.8rem)] flex flex-col items-center gap-2 font-medium text-gray-300"
     >
       Scroll to explore
       <ChevronDown className="size-5 animate-bounce" />
@@ -102,7 +105,7 @@ function ProjectStop({
   const { width, height } = screenshot.image;
   const size: CSSProperties = {
     aspectRatio: `${width} / ${height}`,
-    width: `min(100%, 60rem, ${width / height} * 54svh)`,
+    width: `min(100%, 60rem, ${width / height} * ${MAX_HEIGHT})`,
   };
 
   return (

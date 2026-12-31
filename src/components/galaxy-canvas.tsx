@@ -8,7 +8,7 @@ import { Galaxy } from "@/lib/galaxy/galaxy";
 import { createStars } from "@/lib/galaxy/stars";
 import { LIGHT_SPEED_EVENT } from "@/lib/light-speed";
 
-const PIXELS_PER_STAR = 25;
+const PIXELS_PER_STAR = 32;
 const MIN_STARS = 6_000;
 const MAX_STARS = 110_000;
 const PIXEL_RATIOS: [number, number] = [1, 2];
@@ -30,9 +30,14 @@ function isOnControl({ target }: Event) {
   return target instanceof Element && target.closest("a, button") !== null;
 }
 
+/** Very short screens have to scroll to reach the button. */
+function fitsScreen() {
+  return document.documentElement.scrollHeight <= window.innerHeight;
+}
+
 /** Keeps the page in place under a swipe, but still lets two fingers zoom. */
 function keepPageStill(event: TouchEvent) {
-  if (event.touches.length === 1 && event.cancelable) {
+  if (event.touches.length === 1 && event.cancelable && fitsScreen()) {
     event.preventDefault();
   }
 }
