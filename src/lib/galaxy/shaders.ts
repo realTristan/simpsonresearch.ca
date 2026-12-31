@@ -21,8 +21,9 @@ const STAR = `
   const float FLIGHT_SHARE = ${FLIGHT_SHARE};
   const float GROW_SHARE = ${GROW_SHARE};
 
-  // Shares of the time that light speed takes
-  const float LAST_LAUNCH = 0.95;
+  // Shares of the time that light speed takes. Together less than 1, so the
+  // galaxy is gone before the next page opens
+  const float LAST_LAUNCH = 0.55;
   const float LAUNCH_TIME = 0.4;
 
   vec2 rotate(vec2 point, float turn) {
