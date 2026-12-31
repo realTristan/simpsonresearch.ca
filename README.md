@@ -19,8 +19,8 @@ Then open http://localhost:3000. The project list comes from GitHub and refreshe
 
 # Where things are
 
-- `src/lib/galaxy`: the galaxy on the home page, made from the logo
-- `src/lib/flight.ts`: flies past the projects as you scroll
+- `src/lib/galaxy`: the galaxy on the home page, made from the logo with [three.js](https://threejs.org)
+- `src/components/project-flight.tsx`: flies past the projects as you scroll, with [Motion](https://motion.dev)
 - `src/lib/star-field.ts`: the stars behind the projects, and light speed
 - `src/lib/github.ts`: loads, filters and sorts the projects
 - `src/lib/showcase.ts`: which projects have a screenshot

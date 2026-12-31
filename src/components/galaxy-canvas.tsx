@@ -1,22 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useReducedMotion } from "motion/react";
+import WebGL from "three/addons/capabilities/WebGL.js";
 import { Galaxy } from "@/lib/galaxy/galaxy";
 import { createStars } from "@/lib/galaxy/stars";
 import { LIGHT_SPEED_EVENT } from "@/lib/light-speed";
-import { REDUCED_MOTION } from "@/lib/motion";
 
 const PIXELS_PER_STAR = 17;
 const MIN_STARS = 6_000;
 const MAX_STARS = 110_000;
+const PIXEL_RATIOS: [number, number] = [1, 2];
 
 /** The galaxy never gets wider than this many times its height. */
 const WIDEST = 1.6;
 
 /** Enough to fill the galaxy without slowing down big screens. */
-function getStarCount({ clientWidth, clientHeight }: HTMLCanvasElement) {
-  const width = Math.min(clientWidth, clientHeight * WIDEST);
-  const count = Math.round((width * clientHeight) / PIXELS_PER_STAR);
+function getStarCount() {
+  const { innerWidth, innerHeight } = window;
+  const width = Math.min(innerWidth, innerHeight * WIDEST);
+  const count = Math.round((width * innerHeight) / PIXELS_PER_STAR);
 
   return Math.min(Math.max(count, MIN_STARS), MAX_STARS);
 }
@@ -33,42 +37,32 @@ function keepPageStill(event: TouchEvent) {
   }
 }
 
-/** Runs the galaxy until the signal stops it. */
-function runGalaxy(
-  canvas: HTMLCanvasElement,
-  galaxy: Galaxy,
-  signal: AbortSignal,
-) {
-  const reducedMotion = window.matchMedia(REDUCED_MOTION);
-  const resizeObserver = new ResizeObserver(() => galaxy.resize());
+/** Passes everything the visitor does on to the galaxy, until the signal stops it. */
+function listen(galaxy: Galaxy, signal: AbortSignal) {
   const listener = { signal, passive: true };
 
-  const startOrStop = () => {
-    if (reducedMotion.matches) {
-      galaxy.stop();
-    } else {
-      galaxy.start();
-    }
+  const moveTo = ({ clientX, clientY }: PointerEvent | Touch) => {
+    galaxy.movePointer(
+      clientX - window.innerWidth / 2,
+      window.innerHeight / 2 - clientY,
+    );
   };
 
   const handleMouse = (event: PointerEvent) => {
     if (event.pointerType !== "touch") {
-      galaxy.movePointer(event.clientX, event.clientY);
+      moveTo(event);
     }
   };
 
   // Pointer events stop once a phone thinks you're scrolling. These don't
   const handleFinger = (event: TouchEvent) => {
-    const [finger] = event.touches;
-
-    if (isOnControl(event)) {
-      return;
+    if (!isOnControl(event)) {
+      moveTo(event.touches[0]);
     }
-
-    galaxy.movePointer(finger.clientX, finger.clientY);
   };
 
   const release = () => galaxy.releasePointer();
+  const engageLightSpeed = () => galaxy.engageLightSpeed();
   const page = document.documentElement;
 
   window.addEventListener("pointermove", handleMouse, listener);
@@ -81,72 +75,77 @@ function runGalaxy(
   window.addEventListener("touchend", release, listener);
   window.addEventListener("touchcancel", release, listener);
   page.addEventListener("pointerleave", release, listener);
-  window.addEventListener(
-    LIGHT_SPEED_EVENT,
-    () => galaxy.engageLightSpeed(),
-    listener,
-  );
-  reducedMotion.addEventListener("change", startOrStop, listener);
+  window.addEventListener(LIGHT_SPEED_EVENT, engageLightSpeed, listener);
+}
 
-  resizeObserver.observe(canvas);
-  startOrStop();
+function GalaxyScene({
+  stars,
+  isStill,
+}: {
+  stars: Float32Array;
+  isStill: boolean;
+}) {
+  const galaxy = useMemo(() => new Galaxy(stars), [stars]);
+  const { size, viewport, invalidate } = useThree();
 
-  signal.addEventListener("abort", () => {
-    galaxy.stop();
-    resizeObserver.disconnect();
+  useEffect(() => {
+    galaxy.resize(size.width, size.height, viewport.dpr);
+    invalidate();
+  }, [galaxy, size, viewport.dpr, invalidate]);
+
+  useEffect(() => {
+    const pageLeft = new AbortController();
+
+    if (!isStill) {
+      listen(galaxy, pageLeft.signal);
+    }
+
+    return () => pageLeft.abort();
+  }, [galaxy, isStill]);
+
+  useEffect(() => {
+    return () => galaxy.dispose();
+  }, [galaxy]);
+
+  useFrame((_, seconds) => {
+    galaxy.update(isStill ? 0 : seconds);
   });
+
+  return <primitive object={galaxy} />;
+}
+
+/** The stars, once they're ready. Without WebGL, the page keeps its background stars. */
+function useStars() {
+  const [stars, setStars] = useState<Float32Array | null>(null);
+
+  useEffect(() => {
+    let hasLeft = false;
+
+    const loadStars = async () => {
+      const loaded = await createStars(getStarCount());
+
+      if (!hasLeft) {
+        setStars(loaded);
+      }
+    };
+
+    if (WebGL.isWebGL2Available()) {
+      loadStars().catch((error) => console.error("No galaxy:", error));
+    }
+
+    return () => {
+      hasLeft = true;
+    };
+  }, []);
+
+  return stars;
 }
 
 /** The Simpson Research logo, made of stars. */
 export function GalaxyCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [isReady, setIsReady] = useState(false);
+  const stars = useStars();
+  const isStill = Boolean(useReducedMotion());
   const [isLeaving, setIsLeaving] = useState(false);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const gl = canvas?.getContext("webgl", { antialias: false });
-
-    // Without WebGL, the page still has its background stars
-    if (!canvas || !gl) {
-      return;
-    }
-
-    const pageLeft = new AbortController();
-    const { signal } = pageLeft;
-    let run = new AbortController();
-
-    const start = async () => {
-      const stars = await createStars(getStarCount(canvas));
-
-      if (signal.aborted || gl.isContextLost()) {
-        return;
-      }
-
-      run = new AbortController();
-      runGalaxy(canvas, new Galaxy(canvas, gl, stars), run.signal);
-      setIsReady(true);
-    };
-
-    const startSafely = () => {
-      start().catch((error) => console.error("No galaxy:", error));
-    };
-
-    // Phones can drop the graphics of a page in the background
-    const handleLost = (event: Event) => {
-      event.preventDefault();
-      run.abort();
-    };
-
-    canvas.addEventListener("webglcontextlost", handleLost, { signal });
-    canvas.addEventListener("webglcontextrestored", startSafely, { signal });
-    startSafely();
-
-    return () => {
-      pageLeft.abort();
-      run.abort();
-    };
-  }, []);
 
   useEffect(() => {
     const leave = () => setIsLeaving(true);
@@ -156,12 +155,23 @@ export function GalaxyCanvas() {
     return () => window.removeEventListener(LIGHT_SPEED_EVENT, leave);
   }, []);
 
+  if (!stars) {
+    return null;
+  }
+
   return (
-    <canvas
-      ref={canvasRef}
+    <div
       aria-hidden="true"
-      data-replaces-stars={isReady && !isLeaving}
-      className={`absolute inset-0 -z-10 h-full w-full transition-opacity duration-1000 ${isReady ? "" : "opacity-0"}`}
-    />
+      data-replaces-stars={!isLeaving}
+      className="fade-in pointer-events-none absolute inset-0 -z-10"
+    >
+      <Canvas
+        dpr={PIXEL_RATIOS}
+        frameloop={isStill ? "demand" : "always"}
+        gl={{ antialias: false }}
+      >
+        <GalaxyScene stars={stars} isStill={isStill} />
+      </Canvas>
+    </div>
   );
 }

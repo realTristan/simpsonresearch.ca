@@ -1,60 +1,111 @@
 "use client";
 
 import {
-  useEffect,
   useRef,
   type CSSProperties,
   type FocusEvent,
+  type PointerEvent,
   type ReactNode,
 } from "react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
+import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { ProjectLink } from "@/components/project-link";
 import { ProjectsHeader } from "@/components/projects-header";
-import { Flight } from "@/lib/flight";
-import { REDUCED_MOTION } from "@/lib/motion";
 import type { ShowcaseProject } from "@/lib/showcase";
 
-function runFlight(flight: Flight, signal: AbortSignal) {
-  const listener = { signal, passive: true };
-  const wake = () => flight.wake();
+const SPRING = { stiffness: 140, damping: 28, mass: 0.6, restDelta: 0.0005 };
 
-  const handlePointer = (event: PointerEvent) => {
-    if (event.pointerType === "mouse") {
-      flight.movePointer(event.clientX, event.clientY);
-    }
+/** How much of the screen's height you scroll between two stops. */
+const GAP = 90;
+
+/** The share of the scroll before and after a stop where it stays put. */
+const REST = 0.2;
+
+/** How far the stops lean towards the mouse, in degrees. */
+const LEAN = 5;
+
+// How a stop looks from this many stops away. It's behind you below 0
+const DISTANCES = [-0.55, -0.12, 0, 0.35, 0.85];
+const OPACITIES = [0, 1, 1, 1, 0];
+const SIDEWAYS = [38, 8, 0, 5, 14];
+const TURNS = [-21, -4, 0, 13, 32];
+
+function easeInOut(progress: number) {
+  return progress * progress * (3 - 2 * progress);
+}
+
+/** Slows down at every stop, so there's time to look. */
+function restAtStops(position: number) {
+  const stop = Math.floor(position);
+  const progress = (position - stop - REST) / (1 - 2 * REST);
+
+  return stop + easeInOut(Math.min(Math.max(progress, 0), 1));
+}
+
+function getScale(distance: number) {
+  return distance > 0
+    ? 1 / (1 + distance * 5)
+    : 1 / Math.max(1 + distance * 1.25, 0.1);
+}
+
+interface StopProps {
+  index: number;
+  camera: MotionValue<number>;
+  children: ReactNode;
+}
+
+/** Comes from one side and passes you on the same side, taking turns. */
+function Stop({ index, camera, children }: StopProps) {
+  const side = index % 2 === 0 ? -1 : 1;
+  const distance = useTransform(camera, (position) => index - position);
+  const opacity = useTransform(distance, DISTANCES, OPACITIES);
+
+  const style = {
+    opacity,
+    scale: useTransform(distance, getScale),
+    x: useTransform(
+      distance,
+      DISTANCES,
+      SIDEWAYS.map((share) => `${side * share}vw`),
+    ),
+    rotateY: useTransform(
+      distance,
+      DISTANCES,
+      TURNS.map((turn) => side * turn),
+    ),
+    pointerEvents: useTransform(opacity, (value) =>
+      value > 0.5 ? "auto" : "none",
+    ),
+    zIndex: -index,
   };
 
-  window.addEventListener("scroll", wake, listener);
-  window.addEventListener("resize", wake, listener);
-  window.addEventListener("pointermove", handlePointer, listener);
-  signal.addEventListener("abort", () => flight.stop());
-  wake();
+  return (
+    <motion.li
+      style={style}
+      className="flight-stop flex items-center justify-center px-4 sm:px-6"
+    >
+      {children}
+    </motion.li>
+  );
 }
 
 function ScrollHint() {
   return (
     <p
       aria-hidden="true"
-      className="flight-hint absolute inset-x-0 bottom-8 hidden flex-col items-center gap-2 font-medium text-gray-300"
+      className="flight-hint absolute inset-x-0 bottom-8 flex flex-col items-center gap-2 font-medium text-gray-300"
     >
       Scroll to explore
-      <svg
-        viewBox="0 0 16 16"
-        className="size-5 animate-bounce fill-none stroke-current stroke-2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M3.5 6 8 10.5 12.5 6" />
-      </svg>
+      <ChevronDown className="size-5 animate-bounce" />
     </p>
-  );
-}
-
-function Stop({ children }: { children: ReactNode }) {
-  return (
-    <li className="flight-stop flex items-center justify-center px-4 sm:px-6">
-      {children}
-    </li>
   );
 }
 
@@ -96,66 +147,65 @@ function ProjectStop({
 /** The title, then every project you can see. Scrolling flies past them. */
 export function ProjectFlight({ items }: { items: ShowcaseProject[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLUListElement>(null);
-  const flightRef = useRef<Flight>(null);
+  const isStill = useReducedMotion();
+  const lastStop = items.length;
 
-  useEffect(() => {
-    const track = trackRef.current;
-    const stage = stageRef.current;
+  const { scrollYProgress } = useScroll({
+    target: trackRef,
+    offset: ["start start", "end end"],
+  });
+  const position = useTransform(scrollYProgress, [0, 1], [0, lastStop]);
+  const camera = useTransform(useSpring(position, SPRING), restAtStops);
 
-    if (!track || !stage) {
-      return;
-    }
+  const leanX = useSpring(0, SPRING);
+  const leanY = useSpring(0, SPRING);
 
-    const reducedMotion = window.matchMedia(REDUCED_MOTION);
-    let run = new AbortController();
-
-    const startOrStop = () => {
-      run.abort();
-      flightRef.current = null;
-
-      if (!reducedMotion.matches) {
-        run = new AbortController();
-        flightRef.current = new Flight(track, stage);
-        runFlight(flightRef.current, run.signal);
-      }
-    };
-
-    reducedMotion.addEventListener("change", startOrStop);
-    startOrStop();
-
-    return () => {
-      reducedMotion.removeEventListener("change", startOrStop);
-      run.abort();
-    };
-  }, []);
-
-  /** Flies to the project a keyboard user is on. */
-  const showFocused = ({ target, currentTarget }: FocusEvent) => {
-    const stop = [...currentTarget.children].findIndex((child) =>
-      child.contains(target),
-    );
-
-    if (flightRef.current && target.matches(":focus-visible")) {
-      window.scrollTo({ top: flightRef.current.getScrollFor(stop) });
+  const leanToMouse = ({ pointerType, clientX, clientY }: PointerEvent) => {
+    if (pointerType === "mouse") {
+      leanY.set((clientX / window.innerWidth - 0.5) * 2 * LEAN);
+      leanX.set((0.5 - clientY / window.innerHeight) * 2 * LEAN);
     }
   };
 
-  const stops = { "--stops": items.length + 1 } as CSSProperties;
+  /** Flies to the project a keyboard user is on. */
+  const showFocused = ({ target, currentTarget }: FocusEvent) => {
+    const track = trackRef.current;
+
+    if (!track || isStill || !target.matches(":focus-visible")) {
+      return;
+    }
+
+    const stop = [...currentTarget.children].findIndex((child) =>
+      child.contains(target),
+    );
+    const distance = track.offsetHeight - window.innerHeight;
+
+    window.scrollTo({ top: track.offsetTop + (stop / lastStop) * distance });
+  };
 
   return (
-    <div ref={trackRef} style={stops} className="flight-track">
-      <ul ref={stageRef} onFocus={showFocused} className="flight">
-        <Stop>
-          <ProjectsHeader />
-          {items.length > 0 && <ScrollHint />}
-        </Stop>
-        {items.map((item, index) => (
-          <Stop key={item.project.id}>
-            <ProjectStop item={item} isFirst={index === 0} />
+    <div
+      ref={trackRef}
+      style={{ height: `${lastStop * GAP + 100}svh` }}
+      className="flight-track relative"
+    >
+      <div onPointerMove={leanToMouse} className="flight">
+        <motion.ul
+          onFocus={showFocused}
+          style={{ rotateX: leanX, rotateY: leanY }}
+          className="flight-stops"
+        >
+          <Stop index={0} camera={camera}>
+            <ProjectsHeader />
+            {items.length > 0 && <ScrollHint />}
           </Stop>
-        ))}
-      </ul>
+          {items.map((item, index) => (
+            <Stop key={item.project.id} index={index + 1} camera={camera}>
+              <ProjectStop item={item} isFirst={index === 0} />
+            </Stop>
+          ))}
+        </motion.ul>
+      </div>
     </div>
   );
 }

@@ -1,17 +1,8 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 function ArrowIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      className="size-4 fill-none stroke-current stroke-2 transition-transform duration-300 group-hover:-translate-x-1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M14 8H2.5M7 3.5 2.5 8 7 12.5" />
-    </svg>
-  );
+  return <ArrowLeft aria-hidden="true" className="size-4" />;
 }
 
 /** Stays in the corner while the page scrolls under it. */
