@@ -3,17 +3,18 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ProjectLink } from "@/components/project-link";
+import { followPointer } from "@/lib/spotlight";
 import type { Project } from "@/lib/github";
 
 const PAGE_SIZE = 12;
 
 function ProjectItem({ project }: { project: Project }) {
   return (
-    <li className="w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]">
+    <li className="approach w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]">
       <ProjectLink
         project={project}
         nameClassName="text-xl"
-        className="justify-center bg-white/7 px-5 py-6 backdrop-blur-sm transition-colors hover:bg-white/12"
+        className="spotlight justify-center bg-white/7 px-5 py-6 backdrop-blur-sm"
       />
     </li>
   );
@@ -57,8 +58,12 @@ export function ProjectList({ projects }: { projects: Project[] }) {
   };
 
   return (
-    <div className="flex w-full flex-col items-center gap-10">
-      <ul ref={listRef} className="flex w-full flex-wrap justify-center gap-5">
+    <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-10 px-4 pt-10 pb-16 sm:px-6">
+      <ul
+        ref={listRef}
+        onPointerMove={followPointer}
+        className="flex w-full flex-wrap justify-center gap-5"
+      >
         {visibleProjects.map((project) => (
           <ProjectItem key={project.id} project={project} />
         ))}

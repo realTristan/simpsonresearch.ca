@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { LoadError } from "@/components/load-error";
 import { ProjectList } from "@/components/project-list";
-import { ProjectShowcase } from "@/components/project-showcase";
+import { ProjectFlight } from "@/components/project-flight";
 import { ProjectsLayout } from "@/components/projects-layout";
 import { getRepos, pickProjects, type Project } from "@/lib/github";
 import { splitProjects } from "@/lib/showcase";
@@ -42,8 +42,8 @@ export default async function ProjectsPage() {
 
   return (
     <ProjectsLayout>
+      <ProjectFlight items={showcase} />
       {projects.length === 0 && <LoadError />}
-      {showcase.length > 0 && <ProjectShowcase items={showcase} />}
       {others.length > 0 && <ProjectList projects={others} />}
     </ProjectsLayout>
   );

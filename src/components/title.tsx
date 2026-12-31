@@ -1,7 +1,5 @@
-import type { ReactNode } from "react";
-
 interface TitleProps {
-  children: ReactNode;
+  children: string;
   /** Sets the text size. It should keep the title on one line. */
   className: string;
 }

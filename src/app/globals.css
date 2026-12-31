@@ -27,6 +27,69 @@ body:has([data-replaces-stars="true"]) .star-canvas {
   opacity: 0;
 }
 
+/* A light that follows the mouse over the cards */
+.spotlight {
+  background-image: radial-gradient(
+    18rem circle at var(--light-x, -20rem) var(--light-y, -20rem),
+    rgb(59 130 246 / 0.45),
+    transparent
+  );
+}
+
+/* Without motion or scripts, the projects are a plain list */
+.flight {
+  display: flex;
+  flex-direction: column;
+  gap: 5rem;
+  padding-block: 5rem;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .flight-track {
+    height: calc(var(--stops) * 90svh + 10svh);
+  }
+
+  .flight {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100svh;
+    padding-block: 0;
+    overflow: hidden;
+    perspective: 1200px;
+  }
+
+  .flight-stop {
+    position: absolute;
+    inset: 0;
+    will-change: transform, opacity;
+  }
+
+  .flight-hint {
+    display: flex;
+  }
+
+  .flight-stop:not(:first-child) {
+    opacity: 0;
+  }
+
+  /* Comes closer as it scrolls into view */
+  @supports (animation-timeline: view()) {
+    .approach {
+      animation: approach linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+@keyframes approach {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateZ(-700px) rotateX(-25deg);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .fade-in {
     animation: fade-in 1s ease-out;
