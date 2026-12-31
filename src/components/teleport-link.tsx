@@ -2,7 +2,12 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 function ArrowIcon() {
-  return <ArrowLeft aria-hidden="true" className="size-4" />;
+  return (
+    <ArrowLeft
+      aria-hidden="true"
+      className="size-4 transition-transform duration-300 group-hover:-translate-x-1"
+    />
+  );
 }
 
 /** Stays in the corner while the page scrolls under it. */

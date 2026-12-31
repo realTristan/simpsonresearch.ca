@@ -14,7 +14,11 @@ const MAX_SPEED = 7;
 const ACCELERATION = 0.06;
 const SLOWDOWN = 0.05;
 
+/** The colours of the galaxy, which these stars flew out of. */
+const COLORS = ["#ffffff", "#ffffff", "#5ec8ff", "#2f7bff"];
+
 const MAX_LENGTH = 12;
+
 /** How much speed a pixel of scrolling adds, and how much is left after 1/60 of a second. */
 const SCROLL_BOOST = 0.012;
 const MAX_BOOST = 6;
@@ -29,6 +33,7 @@ const DISTANCE_FADE = 0.6;
 const MAX_PIXEL_RATIO = 2;
 
 interface Star {
+  color: string;
   x: number;
   y: number;
   depth: number;
@@ -40,6 +45,7 @@ function randomOffset() {
 
 function createStar(): Star {
   return {
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
     x: randomOffset(),
     y: randomOffset(),
     depth: NEAR + Math.random() * (FAR - NEAR),
@@ -95,7 +101,6 @@ export class StarField {
 
     // Resizing a canvas resets its settings
     this.context.scale(pixelRatio, pixelRatio);
-    this.context.strokeStyle = "white";
     this.context.lineCap = "round";
 
     this.draw();
@@ -165,6 +170,7 @@ export class StarField {
 
     const diameter = (2 * STAR_RADIUS * this.focalLength) / star.depth;
 
+    this.context.strokeStyle = star.color;
     this.context.globalAlpha = 1 - (star.depth / FAR) * DISTANCE_FADE;
     this.context.lineWidth = Math.max(diameter, MIN_LINE_WIDTH);
     this.context.beginPath();

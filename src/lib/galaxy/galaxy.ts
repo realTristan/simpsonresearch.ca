@@ -1,30 +1,33 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  CustomBlending,
   InterleavedBuffer,
   InterleavedBufferAttribute,
-  OneFactor,
   Points,
-  ShaderMaterial,
-  Vector2,
+  type ShaderMaterial,
 } from "three";
 import { LIGHT_SPEED_DURATION } from "@/lib/light-speed";
 import { Drift, VALUES_PER_OFFSET } from "./drift";
 import { getAge } from "./escape";
-import { FRAGMENT_SHADER, VERTEX_SHADER } from "./shaders";
+import { STAR_FRAGMENT_SHADER, STAR_VERTEX_SHADER } from "./shaders";
 import { getShape, type Shape } from "./shape";
+import {
+  createStarMaterial,
+  createUniforms,
+  type GalaxyUniforms,
+} from "./star-material";
 import { VALUES_PER_STAR } from "./stars";
+import { Streaks } from "./streaks";
 
 const FRAMES_PER_SECOND = 60;
 const MAX_STEP = 3;
 
 // Radians per 1/60 of a second
 const CRUISE_SPIN = 0.0009;
-const LIGHT_SPEED_SPIN = 0.03;
+const LIGHT_SPEED_SPIN = 0.012;
 
-/** Far enough to fly through every star. */
-const FULL_APPROACH = 1.2;
+/** How far into the galaxy light speed goes, while the stars fly out of it. */
+const FULL_APPROACH = 0.45;
 
 function createGeometry(stars: Float32Array, offsets: BufferAttribute) {
   const buffer = new InterleavedBuffer(stars, VALUES_PER_STAR);
@@ -36,31 +39,11 @@ function createGeometry(stars: Float32Array, offsets: BufferAttribute) {
     .setAttribute("offset", offsets);
 }
 
-function createMaterial() {
-  return new ShaderMaterial({
-    vertexShader: VERTEX_SHADER,
-    fragmentShader: FRAGMENT_SHADER,
-    uniforms: {
-      view: { value: new Vector2() },
-      pixelRatio: { value: 1 },
-      span: { value: 0 },
-      flatness: { value: 1 },
-      angle: { value: 0 },
-      approach: { value: 0 },
-      age: { value: 0 },
-    },
-    // Overlapping stars add up and glow
-    blending: CustomBlending,
-    blendSrc: OneFactor,
-    blendDst: OneFactor,
-    transparent: true,
-    depthTest: false,
-  });
-}
-
 /** The logo as a galaxy that turns, flows with the pointer and throws stars at the viewer. */
 export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
   private readonly drift: Drift;
+  private readonly uniforms: GalaxyUniforms;
+  private readonly streaks: Streaks;
   private readonly offsets: BufferAttribute;
   private shape: Shape = { span: 0, flatness: 1 };
   private lightSpeedStart: number | null = null;
@@ -69,9 +52,21 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
     const drift = new Drift(stars);
     const offsets = new BufferAttribute(drift.offsets, VALUES_PER_OFFSET);
 
-    super(createGeometry(stars, offsets), createMaterial());
+    const uniforms = createUniforms();
+
+    super(
+      createGeometry(stars, offsets),
+      createStarMaterial({
+        uniforms: { ...uniforms },
+        vertexShader: STAR_VERTEX_SHADER,
+        fragmentShader: STAR_FRAGMENT_SHADER,
+      }),
+    );
 
     this.drift = drift;
+    this.uniforms = uniforms;
+    this.streaks = new Streaks(stars, drift.offsets, uniforms);
+    this.add(this.streaks);
     this.offsets = offsets;
 
     // The shader places the stars, so three.js can't tell what's on screen
@@ -79,7 +74,7 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
   }
 
   resize(width: number, height: number, pixelRatio: number) {
-    const { uniforms } = this.material;
+    const { uniforms } = this;
 
     this.shape = getShape(width, height);
     this.drift.resize(width, height);
@@ -92,6 +87,7 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
 
   engageLightSpeed() {
     this.lightSpeedStart = performance.now();
+    this.streaks.show();
   }
 
   /** Takes a point in pixels, from the middle of the screen and up. */
@@ -105,26 +101,30 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
 
   /** Moves everything on by this many seconds. */
   update(seconds: number) {
-    const { uniforms } = this.material;
+    const { uniforms } = this;
     const step = Math.min(seconds * FRAMES_PER_SECOND, MAX_STEP);
     const now = performance.now();
-    const speedUp = this.getLightSpeedProgress(now) ** 2;
+    const lightSpeed = this.getLightSpeedProgress(now);
+    const speedUp = lightSpeed ** 2;
 
     uniforms.angle.value += (CRUISE_SPIN + LIGHT_SPEED_SPIN * speedUp) * step;
     uniforms.approach.value = speedUp * FULL_APPROACH;
+    uniforms.lightSpeed.value = lightSpeed;
     uniforms.age.value = getAge(now);
 
     if (this.drift.update(step, uniforms.angle.value, this.shape)) {
       this.offsets.needsUpdate = true;
+      this.streaks.followOffsets();
     }
   }
 
   dispose() {
     this.geometry.dispose();
     this.material.dispose();
+    this.streaks.dispose();
   }
 
-  /** From 0 when it's cruising to 1 when it's flown past. */
+  /** From 0 when it's cruising to 1 when the next page opens. */
   private getLightSpeedProgress(now: number) {
     if (this.lightSpeedStart === null) {
       return 0;

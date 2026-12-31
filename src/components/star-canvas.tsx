@@ -49,7 +49,7 @@ export function StarCanvas() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="star-canvas fixed inset-0 -z-10 h-full w-full transition-opacity duration-500"
+      className="star-canvas fixed inset-0 -z-10 h-full w-full transition-opacity duration-300"
     />
   );
 }
