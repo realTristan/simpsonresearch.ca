@@ -45,7 +45,7 @@ function ShowMoreButton({ count, onClick }: ShowMoreButtonProps) {
       Show {count} more
       <ChevronDown
         aria-hidden="true"
-        className="motion-safe:group-hover:animate-nudge size-4"
+        className="size-4 motion-safe:group-hover:animate-[spin_400ms_ease-in-out]"
       />
     </button>
   );

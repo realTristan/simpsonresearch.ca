@@ -2,7 +2,6 @@
 
 @theme inline {
   --font-sans: var(--font-figtree), sans-serif;
-  --animate-nudge: nudge 300ms ease-in-out;
 }
 
 :root {
@@ -94,17 +93,6 @@ body:has([data-replaces-stars="true"]) .star-canvas {
 @media (prefers-reduced-motion: no-preference) {
   .fade-in {
     animation: fade-in 1s ease-out;
-  }
-}
-
-/* Up, down, and back to the middle */
-@keyframes nudge {
-  25% {
-    transform: translateY(-3px);
-  }
-
-  75% {
-    transform: translateY(3px);
   }
 }
 
