@@ -1,0 +1,46 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { LoadError } from "@/components/load-error";
+import { ProjectList } from "@/components/project-list";
+import { ProjectsLayout } from "@/components/projects-layout";
+import { getRepos, pickProjects, type Project } from "@/lib/github";
+
+export const metadata: Metadata = {
+  title: "Projects",
+  description: "Open source projects by Simpson Research.",
+};
+
+export const revalidate = 3600;
+
+const isBuilding = process.env.NEXT_PHASE === "phase-production-build";
+
+async function getProjects(): Promise<Project[]> {
+  try {
+    const repos = await getRepos();
+
+    return pickProjects(repos);
+  } catch (error) {
+    // Once the site is running, throwing keeps the last good page online
+    if (!isBuilding) {
+      throw error;
+    }
+
+    console.error("Built without projects:", error);
+
+    // Leaves the page out of the build, so the next visit tries GitHub again
+    await connection();
+
+    return [];
+  }
+}
+
+export default async function ProjectsPage() {
+  const projects = await getProjects();
+  const hasProjects = projects.length > 0;
+
+  return (
+    <ProjectsLayout>
+      {hasProjects ? <ProjectList projects={projects} /> : <LoadError />}
+    </ProjectsLayout>
+  );
+}
