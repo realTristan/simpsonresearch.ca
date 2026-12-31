@@ -41,7 +41,7 @@ function ShowMoreButton({ count, onClick }: ShowMoreButtonProps) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full cursor-pointer px-4 py-4 text-gray-300 transition-colors hover:bg-white/5 hover:text-blue-400 focus-visible:-outline-offset-2"
+      className="w-full px-4 py-4 text-gray-300 transition-colors hover:bg-white/5 hover:text-blue-400 focus-visible:-outline-offset-2"
     >
       Show {count} more
     </button>
