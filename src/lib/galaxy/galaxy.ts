@@ -28,11 +28,8 @@ const CRUISE_SPIN = 0.0009;
 // At light speed it builds up, then eases off again. With much more, it's dizzying
 const LIGHT_SPEED_SPIN = 0.036;
 
-/** How long the galaxy takes to grow out of its middle, in milliseconds. */
-const ARRIVAL_DURATION = 2800;
-
-/** How far into the galaxy light speed goes, while the stars fly out of it. */
-const FULL_APPROACH = 0.45;
+/** How long the galaxy takes to come together, in milliseconds. */
+const ARRIVAL_DURATION = 3200;
 
 function createGeometry(stars: Float32Array, offsets: BufferAttribute) {
   const buffer = new InterleavedBuffer(stars, VALUES_PER_STAR);
@@ -119,11 +116,9 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
     const step = Math.min(seconds * FRAMES_PER_SECOND, MAX_STEP);
     const now = performance.now();
     const lightSpeed = this.getLightSpeedProgress(now);
-    const speedUp = lightSpeed ** 2;
     const extraSpin = LIGHT_SPEED_SPIN * lightSpeed * (1 - lightSpeed);
 
     uniforms.angle.value += (CRUISE_SPIN + extraSpin) * step;
-    uniforms.approach.value = speedUp * FULL_APPROACH;
     uniforms.lightSpeed.value = lightSpeed;
     uniforms.arrival.value = this.getArrivalProgress(now);
     uniforms.age.value = getAge(now);

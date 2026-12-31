@@ -13,8 +13,8 @@ import { STREAK_FRAGMENT_SHADER, STREAK_VERTEX_SHADER } from "./shaders";
 import { createStarMaterial, type GalaxyUniforms } from "./star-material";
 import { VALUES_PER_STAR } from "./stars";
 
-/** The share of stars that leave a streak, if they fly. With more, the screen turns white. */
-const STREAK_SHARE = 0.08;
+/** The share of stars that leave a streak. With more, the screen turns white. */
+const STREAK_SHARE = 0.05;
 
 // A rectangle, made of two triangles
 const CORNERS = new Float32Array([-1, 0, 1, 0, 1, 1, -1, 1]);

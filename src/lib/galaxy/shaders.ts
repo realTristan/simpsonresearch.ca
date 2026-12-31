@@ -12,7 +12,6 @@ const STAR = `
   uniform float span;
   uniform float flatness;
   uniform float angle;
-  uniform float approach;
   uniform float arrival;
   uniform float age;
   uniform float lightSpeed;
@@ -20,19 +19,17 @@ const STAR = `
   const float ROLL = ${ROLL};
   const float CLOSEST = 0.04;
 
-  // How far the galaxy turns on its way in, in radians. With much more, it's dizzying
-  const float ARRIVAL_TURN = 0.3;
   const float FLIGHT_SHARE = ${FLIGHT_SHARE};
   const float GROW_SHARE = ${GROW_SHARE};
 
-  // Shares of the time that light speed takes. Together less than 1, so the
-  // galaxy is gone before the next page opens
-  const float LAST_LAUNCH = 0.55;
-  const float LAUNCH_TIME = 0.4;
-  const float FLYER_SHARE = 0.25;
+  // The way in, as shares of its time. The stars set off one after the other
+  const float LAST_START = 0.45;
+  const float FLY_IN_TIME = 1.0 - LAST_START;
 
-  // The spiral is past the viewer while stars still fly, so they are the last thing you see
-  const float PASS_TIME = 0.65;
+  // How much deeper the middle of the galaxy is than its edge, and how much of the time
+  // it takes to get there. The galaxy is gone before the next page opens
+  const float FUNNEL = 2.5;
+  const float DIVE_TIME = 0.95;
 
   vec2 rotate(vec2 point, float turn) {
     float c = cos(turn);
@@ -53,51 +50,47 @@ const STAR = `
     return progress * progress;
   }
 
-  // At light speed, from 0 to 1 as the star leaves. A few go first, then more and more
-  float getDeparture(float time) {
-    float start = sqrt(fract(brightness * 41.0)) * LAST_LAUNCH;
+  // How far ahead the star is once the viewer dives into the middle. Below 0, it's behind
+  float getDistance(float time) {
+    float depth = 1.0 + FUNNEL * (1.0 - min(length(position.xy) * 2.0, 1.0));
+    float progress = min(time / DIVE_TIME, 1.0);
 
-    return clamp((time - start) / LAUNCH_TIME, 0.0, 1.0);
+    return 1.0 - progress * progress * (1.0 + FUNNEL) / depth;
   }
 
-  // Only some stars shoot at the viewer. The others stay in the spiral
-  bool isFlyer() {
-    return fract(brightness * 173.0) < FLYER_SHARE;
+  bool isGone(float time) {
+    return getDistance(time) < CLOSEST || getFlight() > 1.0 - CLOSEST;
   }
 
-  float getLaunch(float time) {
-    float departure = getDeparture(time);
+  // In pixels from the middle
+  vec2 getHome() {
+    vec2 point = rotate(position.xy, angle);
+    point.y *= flatness;
 
-    return isFlyer() ? departure * departure : 0.0;
+    return rotate(point, ROLL) * span / ((1.0 + position.z) * (1.0 - getFlight())) + offset;
   }
 
-  // From 0 in its place to 1 at the viewer. The spiral comes as one, so the arms keep their shape
-  float getPass(float time) {
-    float progress = clamp(time / PASS_TIME, 0.0, 1.0);
+  // Just off the screen, on the side of the star's place
+  vec2 getEntrance(vec2 home) {
+    float turn = (fract(brightness * 59.0) - 0.5) * 1.2;
+    float distance = length(view) * (0.52 + 0.2 * fract(brightness * 83.0));
 
-    return isFlyer() ? 0.0 : progress * progress;
+    return rotate(normalize(home), turn) * distance;
   }
 
-  float getDepth(float time) {
-    float depth = 1.0 + position.z - approach;
-
-    return depth * (1.0 - getFlight()) * (1.0 - getLaunch(time)) * (1.0 - getPass(time));
-  }
-
-  // From 0 in the middle of the galaxy to 1 in its place
-  float getSpread() {
-    float left = 1.0 - arrival;
+  // From 0 off the screen to 1 in its place. Fast at first, then it settles
+  float getArrival() {
+    float start = fract(brightness * 41.0) * LAST_START;
+    float left = 1.0 - clamp((arrival - start) / FLY_IN_TIME, 0.0, 1.0);
 
     return 1.0 - left * left * left;
   }
 
-  // In pixels from the middle
-  vec2 getPoint(float depth) {
-    float turn = angle - (1.0 - getSpread()) * ARRIVAL_TURN;
-    vec2 point = rotate(position.xy * getSpread(), turn);
-    point.y *= flatness;
+  vec2 getPoint(float time) {
+    vec2 home = getHome();
+    vec2 point = mix(getEntrance(home), home, getArrival());
 
-    return rotate(point, ROLL) * span / depth + offset;
+    return point / max(getDistance(time), CLOSEST);
   }
 `;
 
@@ -109,9 +102,7 @@ export const STAR_VERTEX_SHADER = `
   const float BIGGEST = 7.0;
 
   void main() {
-    float depth = getDepth(lightSpeed);
-
-    if (depth < CLOSEST) {
+    if (isGone(lightSpeed)) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
       tint = vec4(0.0);
@@ -120,16 +111,13 @@ export const STAR_VERTEX_SHADER = `
     }
 
     float diameter = 0.7 + 3.2 * brightness * brightness * brightness;
-    // Smaller and dimmer near the middle, where they'd add up to a white spot
-    float spread = getSpread();
-    // The spiral doesn't grow its stars as it passes, or they'd fill the screen
-    float sizeDepth = depth / (1.0 - getPass(lightSpeed));
-    float size = min(diameter * mix(0.4, 1.0, spread) / sqrt(sizeDepth), BIGGEST);
+    float nearness = 1.0 / ((1.0 - getFlight()) * getDistance(lightSpeed));
+    float size = min(diameter * sqrt(nearness), BIGGEST);
     float glow = smoothstep(0.0, GROW_SHARE, getLife());
 
-    gl_Position = vec4(getPoint(depth) * 2.0 / view, 0.0, 1.0);
+    gl_Position = vec4(getPoint(lightSpeed) * 2.0 / view, 0.0, 1.0);
     gl_PointSize = max(size * pixelRatio, 1.5);
-    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow * smoothstep(0.0, 0.5, spread));
+    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow);
   }
 `;
 
@@ -159,12 +147,12 @@ export const STREAK_VERTEX_SHADER = `
   const float WIDEST = 3.5;
 
   void main() {
-    vec2 head = getPoint(max(getDepth(lightSpeed), CLOSEST));
-    vec2 tail = getPoint(max(getDepth(lightSpeed - TAIL_TIME), CLOSEST));
+    vec2 head = getPoint(lightSpeed);
+    vec2 tail = getPoint(max(lightSpeed - TAIL_TIME, 0.0));
     vec2 streak = head - tail;
     float streakLength = length(streak);
 
-    if (!isFlyer() || streakLength < 1.0) {
+    if (isGone(lightSpeed) || streakLength < 1.0) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       tint = vec4(0.0);
       across = 0.0;

@@ -8,7 +8,7 @@ import { Galaxy } from "@/lib/galaxy/galaxy";
 import { createStars } from "@/lib/galaxy/stars";
 import { LIGHT_SPEED_EVENT } from "@/lib/light-speed";
 
-const PIXELS_PER_STAR = 17;
+const PIXELS_PER_STAR = 25;
 const MIN_STARS = 6_000;
 const MAX_STARS = 110_000;
 const PIXEL_RATIOS: [number, number] = [1, 2];
