@@ -20,7 +20,7 @@ Then open http://localhost:3000. The project list comes from GitHub and refreshe
 # Where things are
 
 - `src/lib/galaxy`: the galaxy on the home page, made from the logo
-- `src/lib/star-field.ts`: the stars and light speed
+- `src/lib/star-field.ts`: the stars behind the projects, and light speed
 - `src/lib/github.ts`: loads, filters and sorts the projects
 - `src/lib/showcase.ts`: which projects have a screenshot
 - `src/app/projects`: the projects page
