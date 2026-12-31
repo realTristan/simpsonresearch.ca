@@ -7,6 +7,7 @@ export const alt = SITE_NAME;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+const LOGO_SIZE = 170;
 const STAR_COUNT = 90;
 
 // Multiples of these spread evenly without forming lines (the R2 sequence)
@@ -36,8 +37,18 @@ async function loadFont(weight: 400 | 900) {
   return { name: "Figtree", data, weight };
 }
 
+async function loadLogo() {
+  const data = await readFile(join(process.cwd(), "src/assets/logo.png"));
+
+  return `data:image/png;base64,${data.toString("base64")}`;
+}
+
 export default async function OpengraphImage() {
-  const fonts = await Promise.all([loadFont(400), loadFont(900)]);
+  const [logo, ...fonts] = await Promise.all([
+    loadLogo(),
+    loadFont(400),
+    loadFont(900),
+  ]);
 
   return new ImageResponse(
     <div
@@ -55,6 +66,13 @@ export default async function OpengraphImage() {
       {Array.from({ length: STAR_COUNT }, (_, index) => (
         <div key={index} style={starStyle(index)} />
       ))}
+      <img
+        src={logo}
+        width={LOGO_SIZE}
+        height={LOGO_SIZE}
+        alt=""
+        style={{ marginBottom: 28 }}
+      />
       <div style={{ fontSize: 92, fontWeight: 900, letterSpacing: 5 }}>
         {SITE_NAME.toUpperCase()}
       </div>
