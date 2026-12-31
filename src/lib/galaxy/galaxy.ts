@@ -29,7 +29,7 @@ const CRUISE_SPIN = 0.0009;
 const LIGHT_SPEED_SPIN = 0.036;
 
 /** How long the galaxy takes to come together, in milliseconds. */
-const ARRIVAL_DURATION = 3200;
+const ARRIVAL_DURATION = 1800;
 
 function createGeometry(stars: Float32Array, offsets: BufferAttribute) {
   const buffer = new InterleavedBuffer(stars, VALUES_PER_STAR);
@@ -98,7 +98,7 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
 
   engageLightSpeed() {
     this.lightSpeedStart = performance.now();
-    this.streaks.show();
+    this.streaks.followOffsets();
   }
 
   /** Takes a point in pixels, from the middle of the screen and up. */
@@ -121,6 +121,7 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
     uniforms.angle.value += (CRUISE_SPIN + extraSpin) * step;
     uniforms.lightSpeed.value = lightSpeed;
     uniforms.arrival.value = this.getArrivalProgress(now);
+    this.streaks.visible = uniforms.arrival.value < 1 || lightSpeed > 0;
     uniforms.age.value = getAge(now);
 
     if (this.drift.update(step, uniforms.angle.value, this.shape)) {

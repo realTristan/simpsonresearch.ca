@@ -1,6 +1,6 @@
 export function LoadError() {
   return (
-    <p className="text-center text-gray-300">
+    <p className="px-4 text-center text-gray-300">
       The projects couldn&apos;t load. You can find them all{" "}
       <a
         href="https://github.com/realTristan?tab=repositories"

@@ -41,7 +41,7 @@ function createGeometry(
   return geometry;
 }
 
-/** The light that the galaxy's own stars leave behind at light speed. */
+/** The light that the galaxy's own stars leave behind on the way in, and at light speed. */
 export class Streaks extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
   private readonly offsets: InstancedBufferAttribute;
 
@@ -70,16 +70,9 @@ export class Streaks extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     this.visible = false;
   }
 
-  /** Starts at the stars' latest places. */
-  show() {
-    this.offsets.needsUpdate = true;
-    this.visible = true;
-  }
-
+  /** Keeps the streaks on the stars that the pointer moves. */
   followOffsets() {
-    if (this.visible) {
-      this.offsets.needsUpdate = true;
-    }
+    this.offsets.needsUpdate = true;
   }
 
   dispose() {

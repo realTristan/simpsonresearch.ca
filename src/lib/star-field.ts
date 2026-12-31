@@ -21,12 +21,22 @@ const BOOST_LEFT = 0.92;
 const STRETCH = 1.2;
 
 /** Light speed carries on into the next page, then takes a few seconds to wear off. */
-const WARP_SPEED = 6;
-const WARP_LEFT = 0.975;
+const WARP_SPEED = 10;
+const WARP_LEFT = 0.97;
+
+/** At light speed, stars come out of the middle of the galaxy, once it starts to open up. */
+const WARP_SPREAD = 30;
+const WARP_DELAY_FRAMES = 66;
+
+/** Stars wait up to this distance before they come out again, so there aren't too many. */
+const WARP_GAP = 2 * FAR;
 
 const MIN_LINE_WIDTH = 1.25;
 const MAX_LINE_WIDTH = 4;
 const DISTANCE_FADE = 0.6;
+
+/** How long a new star takes to light up, so it doesn't appear out of nowhere. */
+const LIGHT_UP_DISTANCE = 40;
 const MAX_PIXEL_RATIO = 2;
 
 interface Star {
@@ -36,8 +46,8 @@ interface Star {
   depth: number;
 }
 
-function randomOffset() {
-  return (Math.random() * 2 - 1) * SPREAD;
+function randomOffset(spread = SPREAD) {
+  return (Math.random() * 2 - 1) * spread;
 }
 
 function createStar(): Star {
@@ -86,6 +96,13 @@ export class StarField {
   engageLightSpeed() {
     this.warp = WARP_SPEED;
     this.warpEnd = performance.now() + LIGHT_SPEED_DURATION;
+
+    for (const star of this.stars) {
+      star.x = randomOffset(WARP_SPREAD);
+      star.y = randomOffset(WARP_SPREAD);
+      star.depth =
+        FAR + WARP_SPEED * WARP_DELAY_FRAMES + Math.random() * WARP_GAP;
+    }
   }
 
   resize() {
@@ -123,7 +140,7 @@ export class StarField {
 
       if (star.depth < NEAR) {
         this.replace(star, FAR - NEAR);
-      } else if (star.depth > FAR) {
+      } else if (distance < 0 && star.depth > FAR) {
         this.replace(star, NEAR - FAR);
       }
     }
@@ -143,9 +160,12 @@ export class StarField {
 
   /** Starts over at the other end. */
   private replace(star: Star, move: number) {
-    star.x = randomOffset();
-    star.y = randomOffset();
-    star.depth += move;
+    const isWarping = this.lastTime < this.warpEnd;
+    const spread = isWarping ? WARP_SPREAD : SPREAD;
+
+    star.x = randomOffset(spread);
+    star.y = randomOffset(spread);
+    star.depth += move + (isWarping ? Math.random() * WARP_GAP : 0);
   }
 
   private draw() {
@@ -157,6 +177,10 @@ export class StarField {
   }
 
   private drawStar(star: Star) {
+    if (star.depth >= FAR) {
+      return;
+    }
+
     const length = STAR_RADIUS + Math.abs(this.extraSpeed) * STRETCH;
     const front = this.project(star, Math.max(star.depth - length, NEAR));
     const back = this.project(star, star.depth + length);
@@ -168,7 +192,9 @@ export class StarField {
     const diameter = (2 * STAR_RADIUS * this.focalLength) / star.depth;
 
     this.context.strokeStyle = star.color;
-    this.context.globalAlpha = 1 - (star.depth / FAR) * DISTANCE_FADE;
+    this.context.globalAlpha =
+      (1 - (star.depth / FAR) * DISTANCE_FADE) *
+      Math.min((FAR - star.depth) / LIGHT_UP_DISTANCE, 1);
     this.context.lineWidth = Math.min(
       Math.max(diameter, MIN_LINE_WIDTH),
       MAX_LINE_WIDTH,

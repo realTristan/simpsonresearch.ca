@@ -63,7 +63,7 @@ export function ProjectList({ projects }: { projects: Project[] }) {
   const focusItem = (index: number) => {
     const item = listRef.current?.children[index];
 
-    item?.querySelector("a")?.focus({ preventScroll: true });
+    item?.querySelector("a")?.focus();
   };
 
   const showMore = () => {

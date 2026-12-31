@@ -12,11 +12,7 @@
 }
 
 /* Browsers only show the pointer on links */
-button:not(:disabled),
-summary,
-select,
-label[for],
-[role="button"] {
+button:not(:disabled) {
   cursor: pointer;
 }
 
@@ -33,7 +29,7 @@ label[for],
 }
 
 .leaving > * {
-  animation: fade-out 1.2s ease-in-out 0.8s forwards;
+  animation: fade-out 0.9s ease-in-out 0.5s forwards;
 }
 
 @keyframes fade-out {
@@ -47,10 +43,10 @@ body:has([data-replaces-stars="true"]) .star-canvas {
   opacity: 0;
 }
 
-/* At light speed they join in as the galaxy's last stars fly past, and stay for the next page */
+/* At light speed they shoot out of the galaxy's middle, and stay for the next page */
 body:has(.leaving) .star-canvas {
   opacity: 1;
-  transition-delay: 1.9s;
+  transition-delay: 1s;
 }
 
 /* A light that follows the mouse over the cards */
