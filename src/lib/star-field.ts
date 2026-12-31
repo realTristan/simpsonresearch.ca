@@ -1,5 +1,3 @@
-import { LIGHT_SPEED_DURATION } from "@/lib/light-speed";
-
 const STAR_COUNT = 600;
 const STAR_RADIUS = 0.17;
 const SPREAD = 300;
@@ -10,23 +8,15 @@ const NEAR = 0.5;
 const FRAME_MS = 1000 / 60;
 const MAX_STEP = 3;
 const CRUISE_SPEED = 0.2;
-const MAX_SPEED = 7;
-const ACCELERATION = 0.06;
-const SLOWDOWN = 0.05;
 
 /** The colours of the galaxy, which these stars flew out of. */
 const COLORS = ["#ffffff", "#ffffff", "#5ec8ff", "#2f7bff"];
-
-const MAX_LENGTH = 12;
 
 /** How much speed a pixel of scrolling adds, and how much is left after 1/60 of a second. */
 const SCROLL_BOOST = 0.012;
 const MAX_BOOST = 6;
 const BOOST_LEFT = 0.92;
 const BOOST_STRETCH = 1.2;
-
-const STRETCH = 0.1;
-const SHRINK = 0.15;
 
 const MIN_LINE_WIDTH = 1.25;
 const DISTANCE_FADE = 0.6;
@@ -58,10 +48,7 @@ export class StarField {
 
   private width = 0;
   private height = 0;
-  private speed = CRUISE_SPEED;
   private boost = 0;
-  private length = STAR_RADIUS;
-  private lightSpeedUntil = 0;
   private lastTime = 0;
   private frame = 0;
 
@@ -78,10 +65,6 @@ export class StarField {
 
   stop() {
     cancelAnimationFrame(this.frame);
-  }
-
-  engageLightSpeed() {
-    this.lightSpeedUntil = performance.now() + LIGHT_SPEED_DURATION;
   }
 
   /** Flies along with the page, forwards or backwards. */
@@ -111,25 +94,14 @@ export class StarField {
     const step = Math.min((time - this.lastTime) / FRAME_MS, MAX_STEP);
     this.lastTime = time;
 
-    this.updateSpeed(time < this.lightSpeedUntil, step);
     this.moveStars(step);
     this.draw();
 
     this.frame = requestAnimationFrame(this.animate);
   };
 
-  private updateSpeed(isLightSpeed: boolean, step: number) {
-    if (isLightSpeed) {
-      this.speed = Math.min(this.speed + ACCELERATION * step, MAX_SPEED);
-      this.length = Math.min(this.length + STRETCH * step, MAX_LENGTH);
-    } else {
-      this.speed = Math.max(this.speed - SLOWDOWN * step, CRUISE_SPEED);
-      this.length = Math.max(this.length - SHRINK * step, STAR_RADIUS);
-    }
-  }
-
   private moveStars(step: number) {
-    const distance = (this.speed + this.boost) * step;
+    const distance = (CRUISE_SPEED + this.boost) * step;
 
     this.boost *= BOOST_LEFT ** step;
 
@@ -160,7 +132,7 @@ export class StarField {
   }
 
   private drawStar(star: Star) {
-    const length = this.length + Math.abs(this.boost) * BOOST_STRETCH;
+    const length = STAR_RADIUS + Math.abs(this.boost) * BOOST_STRETCH;
     const front = this.project(star, Math.max(star.depth - length, NEAR));
     const back = this.project(star, star.depth + length);
 

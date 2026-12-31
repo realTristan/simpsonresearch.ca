@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { motion, type MotionProps } from "motion/react";
 import { flushSync } from "react-dom";
 import { ProjectLink } from "@/components/project-link";
+import { PILL } from "@/lib/pill";
 import { followPointer } from "@/lib/spotlight";
 import type { Project } from "@/lib/github";
 
@@ -39,12 +41,12 @@ interface ShowMoreButtonProps {
 
 function ShowMoreButton({ count, onClick }: ShowMoreButtonProps) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-xl bg-white px-8 py-4 font-black tracking-wider text-black uppercase transition-colors duration-300 hover:bg-blue-600 hover:text-white"
-    >
+    <button type="button" onClick={onClick} className={PILL}>
       Show {count} more
+      <ChevronDown
+        aria-hidden="true"
+        className="size-4 transition-transform duration-300 group-hover:translate-y-1"
+      />
     </button>
   );
 }
