@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { Badges } from "@/components/badges";
 import type { Project } from "@/lib/github";
 
 const PAGE_SIZE = 12;
@@ -24,11 +25,7 @@ function ProjectRow({ project }: { project: Project }) {
           {name}
         </h2>
         <p className="mt-1 text-balance text-gray-300">{description}</p>
-        {topics.length > 0 && (
-          <p className="mt-2 text-sm text-balance text-gray-400">
-            {topics.join(", ")}
-          </p>
-        )}
+        {topics.length > 0 && <Badges labels={topics} />}
       </a>
     </li>
   );
