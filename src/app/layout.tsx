@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
-import { StarField } from "@/components/star-field";
+import { StarCanvas } from "@/components/star-canvas";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -29,7 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={poppins.variable}>
       <body className="bg-black font-sans text-white antialiased">
-        <StarField />
+        <StarCanvas />
         {children}
       </body>
     </html>

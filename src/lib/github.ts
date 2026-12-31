@@ -1,7 +1,12 @@
 import { cache } from "react";
 
+const API_URL = "https://api.github.com";
 const OWNERS = ["realTristan", "simpsonresearch"];
-const PER_PAGE = 100;
+
+const REPOS_PER_PAGE = 100;
+const REFRESH_SECONDS = 3600;
+const TIMEOUT_MS = 10_000;
+const MAX_TOPICS = 5;
 
 export interface Repo {
   id: number;
@@ -15,48 +20,79 @@ export interface Repo {
   pushed_at: string;
 }
 
+export interface Project {
+  id: number;
+  name: string;
+  url: string;
+  description: string | null;
+  topics: string[];
+}
+
+async function fetchPage(owner: string, page: number): Promise<Repo[]> {
+  const url = `${API_URL}/users/${owner}/repos?per_page=${REPOS_PER_PAGE}&page=${page}`;
+
+  const response = await fetch(url, {
+    next: { revalidate: REFRESH_SECONDS },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`GitHub returned ${response.status} for ${owner}`);
+  }
+
+  return response.json();
+}
+
 async function fetchRepos(owner: string): Promise<Repo[]> {
   const repos: Repo[] = [];
+  let page = 1;
+  let batch: Repo[];
 
-  for (let page = 1; ; page++) {
-    const response = await fetch(
-      `https://api.github.com/users/${owner}/repos?per_page=${PER_PAGE}&page=${page}`,
-      { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10_000) },
-    );
-    if (!response.ok) {
-      throw new Error(`GitHub returned ${response.status} for ${owner}`);
-    }
-
-    const batch: Repo[] = await response.json();
+  do {
+    batch = await fetchPage(owner, page);
     repos.push(...batch);
-    if (batch.length < PER_PAGE) return repos;
-  }
+    page++;
+  } while (batch.length === REPOS_PER_PAGE);
+
+  return repos;
 }
 
-/** Every public repo, in the order of OWNERS. Refreshed at most once an hour. */
-export const getRepos = cache(async () =>
-  (await Promise.all(OWNERS.map(fetchRepos))).flat(),
-);
+/** Every public repo of both accounts. Refreshed at most once an hour. */
+export const getRepos = cache(async (): Promise<Repo[]> => {
+  const reposByOwner = await Promise.all(OWNERS.map(fetchRepos));
 
-/** The repos worth listing, most starred first, then most recent. */
-export function pickProjects(repos: Repo[]) {
-  return repos
-    .filter(
-      ({ name, description, fork, archived }) =>
-        description && !fork && !archived && !OWNERS.includes(name),
-    )
-    .sort(
-      (a, b) =>
-        b.stargazers_count - a.stargazers_count ||
-        b.pushed_at.localeCompare(a.pushed_at),
-    )
-    .map(({ id, name, html_url, description, topics }) => ({
-      id,
-      name,
-      url: html_url,
-      description,
-      topics: topics.slice(0, 5),
-    }));
+  return reposByOwner.flat();
+});
+
+function isWorthListing({ name, description, fork, archived }: Repo) {
+  const isProfilePage = OWNERS.includes(name);
+
+  return Boolean(description) && !fork && !archived && !isProfilePage;
 }
 
-export type Project = ReturnType<typeof pickProjects>[number];
+/** Most starred first, then most recent. */
+function compareRepos(a: Repo, b: Repo) {
+  const starDifference = b.stargazers_count - a.stargazers_count;
+
+  return starDifference || b.pushed_at.localeCompare(a.pushed_at);
+}
+
+function toProject({ id, name, html_url, description, topics }: Repo): Project {
+  return {
+    id,
+    name,
+    url: html_url,
+    description,
+    topics: topics.slice(0, MAX_TOPICS),
+  };
+}
+
+export function pickProjects(repos: Repo[]): Project[] {
+  return repos.filter(isWorthListing).sort(compareRepos).map(toProject);
+}
+
+export function findRepo(repos: Repo[], name: string) {
+  const wanted = name.toLowerCase();
+
+  return repos.find((repo) => repo.name.toLowerCase() === wanted);
+}

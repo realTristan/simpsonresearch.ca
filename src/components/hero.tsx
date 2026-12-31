@@ -4,30 +4,45 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LIGHT_SPEED_DURATION, LIGHT_SPEED_EVENT } from "@/lib/light-speed";
+import { REDUCED_MOTION } from "@/lib/motion";
+
+const PROJECTS_PATH = "/projects";
+
+/** Lets people open the link in a new tab or window. */
+function opensNewTab(event: MouseEvent) {
+  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia(REDUCED_MOTION).matches;
+}
 
 export function Hero() {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    return () => clearTimeout(timer.current);
+  }, []);
 
-  function engageLightSpeed(event: MouseEvent) {
-    // Leave new tabs alone, and go straight there with reduced motion
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+  const openProjects = () => router.push(PROJECTS_PATH);
+
+  const handleClick = (event: MouseEvent) => {
+    if (opensNewTab(event) || prefersReducedMotion()) {
       return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    }
 
     event.preventDefault();
-    if (leaving) return;
+
+    if (leaving) {
+      return;
+    }
 
     setLeaving(true);
     window.dispatchEvent(new Event(LIGHT_SPEED_EVENT));
-    timer.current = setTimeout(
-      () => router.push("/projects"),
-      LIGHT_SPEED_DURATION,
-    );
-  }
+    timer.current = setTimeout(openProjects, LIGHT_SPEED_DURATION);
+  };
 
   return (
     <div
@@ -40,8 +55,8 @@ export function Hero() {
         Innovating solutions.
       </p>
       <Link
-        href="/projects"
-        onClick={engageLightSpeed}
+        href={PROJECTS_PATH}
+        onClick={handleClick}
         className="mt-12 rounded-lg border border-white/60 px-8 py-3 font-light tracking-widest backdrop-blur-sm transition-colors duration-300 hover:bg-white hover:text-black sm:px-10 sm:text-lg"
       >
         ENGAGE LIGHT SPEED
