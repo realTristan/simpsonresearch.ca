@@ -66,7 +66,7 @@ export default async function OpengraphImage() {
           marginTop: 20,
         }}
       >
-        Innovating solutions.
+        Search engines, physics engines and more.
       </div>
     </div>,
     { ...size, fonts },
