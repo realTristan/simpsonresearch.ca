@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "motion/react";
+import { usePathname } from "next/navigation";
 import WebGL from "three/addons/capabilities/WebGL.js";
 import { Galaxy } from "@/lib/galaxy/galaxy";
 import { createStars } from "@/lib/galaxy/stars";
@@ -131,36 +132,30 @@ function GalaxyScene({
   return <primitive object={galaxy} />;
 }
 
-/** The stars, once they're ready. Without WebGL, the page keeps its background stars. */
-function useStars() {
+/** The stars, once the galaxy is needed. Without WebGL, the page keeps its background stars. */
+function useStars(isNeeded: boolean) {
   const [stars, setStars] = useState<Float32Array | null>(null);
 
   useEffect(() => {
-    let hasLeft = false;
-
-    const loadStars = async () => {
-      const loaded = await createStars(getStarCount());
-
-      if (!hasLeft) {
-        setStars(loaded);
-      }
-    };
-
-    if (WebGL.isWebGL2Available()) {
-      loadStars().catch((error) => console.error("No galaxy:", error));
+    if (!isNeeded || stars || !WebGL.isWebGL2Available()) {
+      return;
     }
 
-    return () => {
-      hasLeft = true;
-    };
-  }, []);
+    createStars(getStarCount())
+      .then(setStars)
+      .catch((error) => console.error("No galaxy:", error));
+  }, [isNeeded, stars]);
 
   return stars;
 }
 
-/** The Simpson Research logo, made of stars. */
+/**
+ * The Simpson Research logo, made of stars. It's only on the home page, but the
+ * canvas stays around, because a new one on every visit wears the browser out.
+ */
 export function GalaxyCanvas() {
-  const stars = useStars();
+  const isHome = usePathname() === "/";
+  const stars = useStars(isHome);
   const isStill = Boolean(useReducedMotion());
 
   if (!stars) {
@@ -170,15 +165,15 @@ export function GalaxyCanvas() {
   return (
     <div
       aria-hidden="true"
-      data-replaces-stars="true"
-      className="pointer-events-none absolute inset-0 -z-10"
+      data-replaces-stars={isHome}
+      className={`pointer-events-none fixed inset-x-0 top-0 -z-10 h-svh ${isHome ? "" : "invisible"}`}
     >
       <Canvas
         dpr={PIXEL_RATIOS}
-        frameloop={isStill ? "demand" : "always"}
+        frameloop={isHome && !isStill ? "always" : "demand"}
         gl={{ antialias: false }}
       >
-        <GalaxyScene stars={stars} isStill={isStill} />
+        {isHome && <GalaxyScene stars={stars} isStill={isStill} />}
       </Canvas>
     </div>
   );

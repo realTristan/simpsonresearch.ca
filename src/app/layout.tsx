@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
+import { GalaxyCanvas } from "@/components/galaxy-canvas";
 import { StarCanvas } from "@/components/star-canvas";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -31,6 +32,7 @@ export default function RootLayout({
     <html lang="en" className={figtree.variable}>
       <body className="bg-black font-sans text-white antialiased">
         <StarCanvas />
+        <GalaxyCanvas />
         {children}
       </body>
     </html>
