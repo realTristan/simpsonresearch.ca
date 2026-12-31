@@ -6,7 +6,8 @@ import { useReducedMotion } from "motion/react";
 import WebGL from "three/addons/capabilities/WebGL.js";
 import { Galaxy } from "@/lib/galaxy/galaxy";
 import { createStars } from "@/lib/galaxy/stars";
-import { LIGHT_SPEED_EVENT } from "@/lib/light-speed";
+import { LIGHT_SPEED_EVENT, PEEL_EVENT } from "@/lib/light-speed";
+import { STAR_COUNT } from "@/lib/star-field";
 
 const PIXELS_PER_STAR = 32;
 const MIN_STARS = 6_000;
@@ -67,7 +68,15 @@ function listen(galaxy: Galaxy, signal: AbortSignal) {
   };
 
   const release = () => galaxy.releasePointer();
-  const engageLightSpeed = () => galaxy.engageLightSpeed();
+
+  // Some of the galaxy's own stars become the ones that shoot past, and stay for the next page
+  const engageLightSpeed = () => {
+    const detail = galaxy.peel(STAR_COUNT);
+
+    window.dispatchEvent(new CustomEvent(PEEL_EVENT, { detail }));
+    galaxy.engageLightSpeed();
+  };
+
   const page = document.documentElement;
 
   window.addEventListener("pointermove", handleMouse, listener);

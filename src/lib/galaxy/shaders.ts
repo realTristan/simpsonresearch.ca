@@ -107,6 +107,41 @@ const STAR = `
 
     return point / max(getDistance(lightSpeedTime), CLOSEST);
   }
+
+  // How far back in time a streak reaches
+  const float TAIL_TIME = 0.045;
+  const float ARRIVAL_TAIL_TIME = 0.025;
+
+  vec2 getTail() {
+    return getPoint(max(arrival - ARRIVAL_TAIL_TIME, 0.0), max(lightSpeed - TAIL_TIME, 0.0));
+  }
+
+  // At light speed every star turns from a dot into a line at the same moment
+  const float LINE_TIME = 0.12;
+
+  // From 0 for a dot to 1 for a line, so a star is never both
+  float getLineShare(float streakLength) {
+    float flyingIn = arrival < 1.0 ? smoothstep(2.0, 12.0, streakLength) : 0.0;
+
+    return max(flyingIn, smoothstep(0.0, LINE_TIME, lightSpeed));
+  }
+
+  // The jets are so narrow that all of their lines together would turn white
+  const float JET_LIGHT = 0.12;
+
+  float getJetLight() {
+    return mix(JET_LIGHT, 1.0, pow(getArrival(arrival), 8.0));
+  }
+
+  // Lines take more room than dots, so fewer and fewer stars are left
+  const float LINES_LEFT = 0.04;
+
+  float getShareLeft() {
+    float left = mix(1.0, LINES_LEFT, smoothstep(0.0, 0.4, lightSpeed));
+    float rank = fract(brightness * 71.0);
+
+    return 1.0 - smoothstep(left, left + 0.1, rank);
+  }
 `;
 
 export const STAR_VERTEX_SHADER = `
@@ -133,6 +168,7 @@ export const STAR_VERTEX_SHADER = `
     gl_Position = vec4(getPoint(arrival, lightSpeed) * 2.0 / view, 0.0, 1.0);
     gl_PointSize = max(size * pixelRatio, 1.5);
     tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow);
+    tint.a *= 1.0 - getLineShare(distance(getPoint(arrival, lightSpeed), getTail()));
   }
 `;
 
@@ -156,15 +192,12 @@ export const STREAK_VERTEX_SHADER = `
   varying vec4 tint;
   varying float across;
 
-  // How far back in time the streak reaches
-  const float TAIL_TIME = 0.045;
-  const float ARRIVAL_TAIL_TIME = 0.025;
   const float WIDTH = 1.1;
   const float WIDEST = 3.5;
 
   void main() {
     vec2 head = getPoint(arrival, lightSpeed);
-    vec2 tail = getPoint(max(arrival - ARRIVAL_TAIL_TIME, 0.0), max(lightSpeed - TAIL_TIME, 0.0));
+    vec2 tail = getTail();
     vec2 streak = head - tail;
     float streakLength = length(streak);
 
@@ -181,7 +214,7 @@ export const STREAK_VERTEX_SHADER = `
     vec2 point = mix(tail, head, corner.y) + side * corner.x * width;
 
     gl_Position = vec4(point * 2.0 / view, 0.0, 1.0);
-    tint = vec4(color, corner.y * smoothstep(1.0, 12.0, streakLength));
+    tint = vec4(color, corner.y * getLineShare(streakLength) * getShareLeft() * getJetLight());
     across = corner.x;
   }
 `;
