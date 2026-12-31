@@ -2,31 +2,19 @@
 
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Badges } from "@/components/badges";
+import { ProjectLink } from "@/components/project-link";
 import type { Project } from "@/lib/github";
 
 const PAGE_SIZE = 12;
 
-function ProjectRow({ project }: { project: Project }) {
-  const { name, url, description, topics } = project;
-
+function ProjectItem({ project }: { project: Project }) {
   return (
-    <li>
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group block px-4 py-5 text-center transition-colors hover:bg-white/5 focus-visible:-outline-offset-2 sm:px-6"
-      >
-        <h2 className="font-semibold break-words transition-colors group-hover:text-blue-400">
-          <span aria-hidden="true" className="text-blue-500">
-            #
-          </span>{" "}
-          {name}
-        </h2>
-        <p className="mt-1 text-balance text-gray-300">{description}</p>
-        {topics.length > 0 && <Badges labels={topics} />}
-      </a>
+    <li className="w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]">
+      <ProjectLink
+        project={project}
+        nameClassName="text-xl"
+        className="justify-center bg-white/7 px-5 py-6 backdrop-blur-sm transition-colors hover:bg-white/12"
+      />
     </li>
   );
 }
@@ -41,13 +29,14 @@ function ShowMoreButton({ count, onClick }: ShowMoreButtonProps) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full px-4 py-4 text-gray-300 transition-colors hover:bg-white/5 hover:text-blue-400 focus-visible:-outline-offset-2"
+      className="rounded-xl bg-white px-8 py-4 font-black tracking-wider text-black uppercase transition-colors duration-300 hover:bg-blue-600 hover:text-white"
     >
       Show {count} more
     </button>
   );
 }
 
+/** Every project without a screenshot. */
 export function ProjectList({ projects }: { projects: Project[] }) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const listRef = useRef<HTMLUListElement>(null);
@@ -55,23 +44,23 @@ export function ProjectList({ projects }: { projects: Project[] }) {
   const visibleProjects = projects.slice(0, visibleCount);
   const hiddenCount = projects.length - visibleProjects.length;
 
-  /** Keeps keyboard users where the new rows start. */
-  const focusRow = (index: number) => {
-    const row = listRef.current?.children[index];
+  /** Keeps keyboard users where the new ones start. */
+  const focusItem = (index: number) => {
+    const item = listRef.current?.children[index];
 
-    row?.querySelector("a")?.focus({ preventScroll: true });
+    item?.querySelector("a")?.focus({ preventScroll: true });
   };
 
   const showMore = () => {
     flushSync(() => setVisibleCount(visibleCount + PAGE_SIZE));
-    focusRow(visibleCount);
+    focusItem(visibleCount);
   };
 
   return (
-    <div className="w-full divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-black/40 shadow-xl backdrop-blur-md">
-      <ul ref={listRef} className="divide-y divide-white/10">
+    <div className="flex w-full flex-col items-center gap-10">
+      <ul ref={listRef} className="flex w-full flex-wrap justify-center gap-5">
         {visibleProjects.map((project) => (
-          <ProjectRow key={project.id} project={project} />
+          <ProjectItem key={project.id} project={project} />
         ))}
       </ul>
 

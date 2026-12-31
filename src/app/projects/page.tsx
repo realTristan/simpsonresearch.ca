@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { LoadError } from "@/components/load-error";
 import { ProjectList } from "@/components/project-list";
+import { ProjectShowcase } from "@/components/project-showcase";
 import { ProjectsLayout } from "@/components/projects-layout";
 import { getRepos, pickProjects, type Project } from "@/lib/github";
+import { splitProjects } from "@/lib/showcase";
 
 export const metadata: Metadata = {
   title: "Projects",
@@ -36,11 +38,13 @@ async function getProjects(): Promise<Project[]> {
 
 export default async function ProjectsPage() {
   const projects = await getProjects();
-  const hasProjects = projects.length > 0;
+  const { showcase, others } = splitProjects(projects);
 
   return (
     <ProjectsLayout>
-      {hasProjects ? <ProjectList projects={projects} /> : <LoadError />}
+      {projects.length === 0 && <LoadError />}
+      {showcase.length > 0 && <ProjectShowcase items={showcase} />}
+      {others.length > 0 && <ProjectList projects={others} />}
     </ProjectsLayout>
   );
 }

@@ -1,8 +1,8 @@
 # simpsonresearch.ca ![Stars](https://img.shields.io/github/stars/realTristan/simpsonresearch.ca?color=brightgreen) ![Watchers](https://img.shields.io/github/watchers/realTristan/simpsonresearch.ca?label=Watchers)
 
-![The home page: Simpson Research over a field of stars](.github/preview.webp)
+![The home page: the logo as a galaxy, with Simpson Research in front](.github/preview.webp)
 
-![The project list, with a badge for every topic](.github/projects.webp)
+![The projects, starting with the ones that have a screenshot](.github/projects.webp)
 
 # Setup
 
@@ -19,9 +19,11 @@ Then open http://localhost:3000. The project list comes from GitHub and refreshe
 
 # Where things are
 
+- `src/lib/galaxy`: the galaxy on the home page, made from the logo
 - `src/lib/star-field.ts`: the stars and light speed
 - `src/lib/github.ts`: loads, filters and sorts the projects
-- `src/app/projects`: the project list
+- `src/lib/showcase.ts`: which projects have a screenshot
+- `src/app/projects`: the projects page
 - `src/app/[project]`: the short links
 
 # License
