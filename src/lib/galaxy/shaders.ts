@@ -20,8 +20,8 @@ const STAR = `
   const float ROLL = ${ROLL};
   const float CLOSEST = 0.04;
 
-  // How far the galaxy is wound up before it arrives, in radians
-  const float WINDING = 3.0;
+  // How far the galaxy turns on its way in, in radians. With much more, it's dizzying
+  const float ARRIVAL_TURN = 0.3;
   const float FLIGHT_SHARE = ${FLIGHT_SHARE};
   const float GROW_SHARE = ${GROW_SHARE};
 
@@ -29,9 +29,10 @@ const STAR = `
   // galaxy is gone before the next page opens
   const float LAST_LAUNCH = 0.55;
   const float LAUNCH_TIME = 0.4;
-  const float COLLAPSE_START = 0.15;
-  const float COLLAPSE_END = 0.9;
   const float FLYER_SHARE = 0.25;
+
+  // The spiral is past the viewer while stars still fly, so they are the last thing you see
+  const float PASS_TIME = 0.65;
 
   vec2 rotate(vec2 point, float turn) {
     float c = cos(turn);
@@ -59,7 +60,7 @@ const STAR = `
     return clamp((time - start) / LAUNCH_TIME, 0.0, 1.0);
   }
 
-  // Only some stars fly at the viewer. The others wind back into the middle
+  // Only some stars shoot at the viewer. The others stay in the spiral
   bool isFlyer() {
     return fract(brightness * 173.0) < FLYER_SHARE;
   }
@@ -70,9 +71,9 @@ const STAR = `
     return isFlyer() ? departure * departure : 0.0;
   }
 
-  // From 0 in its place to 1 in the middle. They all go together, so the arms keep their shape
-  float getCollapse(float time) {
-    float progress = smoothstep(COLLAPSE_START, COLLAPSE_END, time);
+  // From 0 in its place to 1 at the viewer. The spiral comes as one, so the arms keep their shape
+  float getPass(float time) {
+    float progress = clamp(time / PASS_TIME, 0.0, 1.0);
 
     return isFlyer() ? 0.0 : progress * progress;
   }
@@ -80,7 +81,7 @@ const STAR = `
   float getDepth(float time) {
     float depth = 1.0 + position.z - approach;
 
-    return depth * (1.0 - getFlight()) * (1.0 - getLaunch(time));
+    return depth * (1.0 - getFlight()) * (1.0 - getLaunch(time)) * (1.0 - getPass(time));
   }
 
   // From 0 in the middle of the galaxy to 1 in its place
@@ -90,21 +91,10 @@ const STAR = `
     return 1.0 - left * left * left;
   }
 
-  // How far out the star is, from 0 in the middle to 1 in its place
-  float getReach() {
-    return getSpread() * (1.0 - getCollapse(lightSpeed));
-  }
-
   // In pixels from the middle
   vec2 getPoint(float depth) {
-    float spread = getSpread();
-    float collapse = getCollapse(lightSpeed);
-    // The outer stars trail behind, so the arms wind up when the galaxy is small
-    float trail = 2.0 * length(position.xy);
-    float unwinding = (1.0 - spread) * (0.4 + trail);
-    float windingUp = collapse * (2.0 - trail);
-    float turn = angle + (windingUp - unwinding) * WINDING;
-    vec2 point = rotate(position.xy * spread * (1.0 - collapse), turn);
+    float turn = angle - (1.0 - getSpread()) * ARRIVAL_TURN;
+    vec2 point = rotate(position.xy * getSpread(), turn);
     point.y *= flatness;
 
     return rotate(point, ROLL) * span / depth + offset;
@@ -131,13 +121,15 @@ export const STAR_VERTEX_SHADER = `
 
     float diameter = 0.7 + 3.2 * brightness * brightness * brightness;
     // Smaller and dimmer near the middle, where they'd add up to a white spot
-    float reach = getReach();
-    float size = min(diameter * mix(0.4, 1.0, reach) / sqrt(depth), BIGGEST);
+    float spread = getSpread();
+    // The spiral doesn't grow its stars as it passes, or they'd fill the screen
+    float sizeDepth = depth / (1.0 - getPass(lightSpeed));
+    float size = min(diameter * mix(0.4, 1.0, spread) / sqrt(sizeDepth), BIGGEST);
     float glow = smoothstep(0.0, GROW_SHARE, getLife());
 
     gl_Position = vec4(getPoint(depth) * 2.0 / view, 0.0, 1.0);
     gl_PointSize = max(size * pixelRatio, 1.5);
-    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow * smoothstep(0.0, 0.5, reach));
+    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow * smoothstep(0.0, 0.5, spread));
   }
 `;
 
@@ -172,7 +164,7 @@ export const STREAK_VERTEX_SHADER = `
     vec2 streak = head - tail;
     float streakLength = length(streak);
 
-    if (streakLength < 1.0) {
+    if (!isFlyer() || streakLength < 1.0) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       tint = vec4(0.0);
       across = 0.0;

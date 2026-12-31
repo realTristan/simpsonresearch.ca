@@ -25,7 +25,13 @@ label[for],
   outline-offset: 4px;
 }
 
-/* Fades each part by itself, since glass can't see behind a parent that fades */
+/* Both fade each part by itself, since glass can't see behind a parent that fades */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in > * {
+    animation: fade-in 1s ease-out;
+  }
+}
+
 .leaving > * {
   animation: fade-out 1.2s ease-in-out 0.8s forwards;
 }
@@ -101,12 +107,6 @@ body:has([data-replaces-stars="true"]) .star-canvas {
     opacity: 1 !important;
     transform: none !important;
     pointer-events: auto !important;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .fade-in {
-    animation: fade-in 1s ease-out;
   }
 }
 
