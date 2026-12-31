@@ -6,9 +6,10 @@ import {
   Points,
   type ShaderMaterial,
 } from "three";
-import { LIGHT_SPEED_DURATION } from "@/lib/light-speed";
+import { LIGHT_SPEED_DURATION, type PeeledStar } from "@/lib/light-speed";
 import { Drift, VALUES_PER_OFFSET } from "./drift";
 import { getAge } from "./escape";
+import { peelStars } from "./peel";
 import { STAR_FRAGMENT_SHADER, STAR_VERTEX_SHADER } from "./shaders";
 import { getShape, type Shape } from "./shape";
 import {
@@ -57,7 +58,7 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
   private lightSpeedStart: number | null = null;
 
   constructor(
-    stars: Float32Array,
+    private readonly stars: Float32Array,
     private readonly options: GalaxyOptions,
   ) {
     const drift = new Drift(stars);
@@ -94,6 +95,25 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
     uniforms.pixelRatio.value = pixelRatio;
     uniforms.span.value = this.shape.span;
     uniforms.flatness.value = this.shape.flatness;
+  }
+
+  /** Takes stars out of the galaxy. There are none until it's all there. */
+  peel(count: number): PeeledStar[] {
+    const { stars, uniforms, shape } = this;
+
+    if (uniforms.arrival.value < 1) {
+      return [];
+    }
+
+    this.geometry.setDrawRange(0, stars.length / VALUES_PER_STAR - count);
+
+    return peelStars(count, {
+      stars,
+      offsets: this.drift.offsets,
+      shape,
+      angle: uniforms.angle.value,
+      age: uniforms.age.value,
+    });
   }
 
   engageLightSpeed() {

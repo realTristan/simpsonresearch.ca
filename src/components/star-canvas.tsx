@@ -2,7 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
-import { LIGHT_SPEED_EVENT } from "@/lib/light-speed";
+import {
+  LIGHT_SPEED_EVENT,
+  PEEL_EVENT,
+  type PeeledStar,
+} from "@/lib/light-speed";
 import { StarField } from "@/lib/star-field";
 
 /** The stars behind every page. They speed up when you scroll. */
@@ -30,9 +34,14 @@ export function StarCanvas() {
     const resizeObserver = new ResizeObserver(() => starField.resize());
     const engageLightSpeed = () => starField.engageLightSpeed();
 
+    const takeStars = (event: Event) => {
+      starField.takeStars((event as CustomEvent<PeeledStar[]>).detail);
+    };
+
     starFieldRef.current = starField;
     resizeObserver.observe(canvas);
     window.addEventListener(LIGHT_SPEED_EVENT, engageLightSpeed);
+    window.addEventListener(PEEL_EVENT, takeStars);
 
     if (!isStill) {
       starField.start();
@@ -42,6 +51,7 @@ export function StarCanvas() {
       starField.stop();
       resizeObserver.disconnect();
       window.removeEventListener(LIGHT_SPEED_EVENT, engageLightSpeed);
+      window.removeEventListener(PEEL_EVENT, takeStars);
     };
   }, [isStill]);
 

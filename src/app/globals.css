@@ -43,10 +43,10 @@ body:has([data-replaces-stars="true"]) .star-canvas {
   opacity: 0;
 }
 
-/* At light speed they shoot out of the galaxy's middle, and stay for the next page */
+/* At light speed they take over some of the galaxy's stars, and stay for the next page */
 body:has(.leaving) .star-canvas {
   opacity: 1;
-  transition-delay: 1s;
+  transition: none;
 }
 
 /* A light that follows the mouse over the cards */
