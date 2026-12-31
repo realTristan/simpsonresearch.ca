@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Title } from "@/components/title";
 import { LIGHT_SPEED_DURATION, LIGHT_SPEED_EVENT } from "@/lib/light-speed";
 import { REDUCED_MOTION } from "@/lib/motion";
 
@@ -48,10 +49,10 @@ export function Hero() {
     <div
       className={`flex flex-col items-center text-center transition-opacity duration-[2000ms] ${leaving ? "opacity-0" : ""}`}
     >
-      <h1 className="text-4xl font-black tracking-wider sm:text-6xl">
+      <Title className="text-[clamp(1.5rem,8.3vw,3.75rem)]">
         SIMPSON RESEARCH
-      </h1>
-      <p className="mt-4 text-lg font-light tracking-widest text-gray-300">
+      </Title>
+      <p className="mt-4 -mr-[0.1em] text-lg font-light tracking-widest text-gray-300">
         Innovating solutions.
       </p>
       <Link
@@ -59,7 +60,7 @@ export function Hero() {
         onClick={handleClick}
         className="mt-12 rounded-lg border border-white/60 px-8 py-3 font-light tracking-widest backdrop-blur-sm transition-colors duration-300 hover:bg-white hover:text-black sm:px-10 sm:text-lg"
       >
-        ENGAGE LIGHT SPEED
+        <span className="-mr-[0.1em]">ENGAGE LIGHT SPEED</span>
       </Link>
     </div>
   );

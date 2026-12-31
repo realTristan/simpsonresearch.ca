@@ -68,7 +68,7 @@ export function ProjectList({ projects }: { projects: Project[] }) {
   };
 
   return (
-    <div className="w-full divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-black/40">
+    <div className="w-full divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-black/40 shadow-xl backdrop-blur-md">
       <ul ref={listRef} className="divide-y divide-white/10">
         {visibleProjects.map((project) => (
           <ProjectRow key={project.id} project={project} />

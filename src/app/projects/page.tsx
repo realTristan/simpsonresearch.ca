@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProjectList } from "@/components/project-list";
+import { Title } from "@/components/title";
 import { getRepos, pickProjects, type Project } from "@/lib/github";
 
 export const metadata: Metadata = {
@@ -31,11 +32,11 @@ async function getProjects(): Promise<Project[]> {
 
 function Header() {
   return (
-    <Link href="/" className="group flex flex-col items-center gap-5">
-      <h1 className="text-center text-3xl font-black tracking-wider sm:text-5xl">
+    <Link href="/" className="group flex w-fit flex-col gap-2">
+      <Title className="text-[clamp(1.25rem,6.25vw,3rem)]">
         SIMPSON RESEARCH
-      </h1>
-      <span className="h-1 w-40 rounded-full bg-blue-600 transition-[width] duration-500 group-hover:w-56" />
+      </Title>
+      <span className="h-1 rounded-full bg-blue-600 transition-transform duration-500 group-hover:scale-x-110" />
     </Link>
   );
 }
@@ -60,11 +61,9 @@ export default async function ProjectsPage() {
   const hasProjects = projects.length > 0;
 
   return (
-    <main className="fade-in mx-auto w-full max-w-4xl px-4 py-10 sm:px-12 sm:py-20">
-      <div className="flex flex-col items-center gap-8 rounded-xl border border-white/10 px-4 py-8 shadow-xl backdrop-blur-md sm:px-12 sm:py-12">
-        <Header />
-        {hasProjects ? <ProjectList projects={projects} /> : <LoadError />}
-      </div>
+    <main className="fade-in mx-auto flex w-full max-w-3xl flex-col items-center gap-10 px-4 py-14 sm:gap-12 sm:py-20">
+      <Header />
+      {hasProjects ? <ProjectList projects={projects} /> : <LoadError />}
     </main>
   );
 }
