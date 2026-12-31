@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-poppins), sans-serif;
+  --font-sans: var(--font-figtree), sans-serif;
 }
 
 :root {

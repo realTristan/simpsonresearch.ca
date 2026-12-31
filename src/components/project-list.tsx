@@ -25,7 +25,9 @@ function ProjectRow({ project }: { project: Project }) {
         </h2>
         <p className="mt-1 text-balance text-gray-300">{description}</p>
         {topics.length > 0 && (
-          <p className="mt-2 text-sm text-gray-400">{topics.join(", ")}</p>
+          <p className="mt-2 text-sm text-balance text-gray-400">
+            {topics.join(", ")}
+          </p>
         )}
       </a>
     </li>

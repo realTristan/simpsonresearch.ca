@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { SITE_NAME } from "@/lib/site";
 
@@ -27,7 +29,16 @@ function starStyle(index: number) {
   };
 }
 
-export default function OpengraphImage() {
+async function loadFont(weight: 400 | 900) {
+  const file = `figtree-latin-${weight}-normal.woff`;
+  const data = await readFile(join(process.cwd(), "src/assets", file));
+
+  return { name: "Figtree", data, weight };
+}
+
+export default async function OpengraphImage() {
+  const fonts = await Promise.all([loadFont(400), loadFont(900)]);
+
   return new ImageResponse(
     <div
       style={{
@@ -44,7 +55,7 @@ export default function OpengraphImage() {
       {Array.from({ length: STAR_COUNT }, (_, index) => (
         <div key={index} style={starStyle(index)} />
       ))}
-      <div style={{ fontSize: 92, letterSpacing: 6 }}>
+      <div style={{ fontSize: 92, fontWeight: 900, letterSpacing: 5 }}>
         {SITE_NAME.toUpperCase()}
       </div>
       <div
@@ -58,6 +69,6 @@ export default function OpengraphImage() {
         Innovating solutions.
       </div>
     </div>,
-    size,
+    { ...size, fonts },
   );
 }

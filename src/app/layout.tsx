@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins } from "next/font/google";
+import { Figtree } from "next/font/google";
 import { StarCanvas } from "@/components/star-canvas";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const poppins = Poppins({
+const figtree = Figtree({
   subsets: ["latin"],
-  weight: ["300", "400", "600", "900"],
-  variable: "--font-poppins",
+  variable: "--font-figtree",
 });
 
 export const metadata: Metadata = {
@@ -29,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={poppins.variable}>
+    <html lang="en" className={figtree.variable}>
       <body className="bg-black font-sans text-white antialiased">
         <StarCanvas />
         {children}
