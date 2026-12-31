@@ -11,8 +11,6 @@ interface Screenshot {
   /** The repo's name in lowercase. */
   repo: string;
   image: StaticImageData;
-  /** Which part to keep when the picture's cropped. */
-  position?: string;
 }
 
 export interface ShowcaseProject {
@@ -20,12 +18,12 @@ export interface ShowcaseProject {
   screenshot: Screenshot;
 }
 
-/** The first two are shown bigger. */
+/** In the order you fly past them. */
 const SCREENSHOTS: Screenshot[] = [
   { repo: "hermes", image: hermes },
-  { repo: "verlet", image: verlet, position: "bottom" },
-  { repo: "reborn", image: reborn, position: "top" },
-  { repo: "versa", image: versa, position: "left" },
+  { repo: "verlet", image: verlet },
+  { repo: "reborn", image: reborn },
+  { repo: "versa", image: versa },
   { repo: "cgl", image: cgl },
   { repo: "wingl", image: wingl },
 ];

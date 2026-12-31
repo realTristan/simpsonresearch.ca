@@ -15,6 +15,12 @@ const ACCELERATION = 0.06;
 const SLOWDOWN = 0.05;
 
 const MAX_LENGTH = 12;
+/** How much speed a pixel of scrolling adds, and how much is left after 1/60 of a second. */
+const SCROLL_BOOST = 0.012;
+const MAX_BOOST = 6;
+const BOOST_LEFT = 0.92;
+const BOOST_STRETCH = 1.2;
+
 const STRETCH = 0.1;
 const SHRINK = 0.15;
 
@@ -47,6 +53,7 @@ export class StarField {
   private width = 0;
   private height = 0;
   private speed = CRUISE_SPEED;
+  private boost = 0;
   private length = STAR_RADIUS;
   private lightSpeedUntil = 0;
   private lastTime = 0;
@@ -69,6 +76,13 @@ export class StarField {
 
   engageLightSpeed() {
     this.lightSpeedUntil = performance.now() + LIGHT_SPEED_DURATION;
+  }
+
+  /** Flies along with the page, forwards or backwards. */
+  scrollBy(pixels: number) {
+    const boost = this.boost + pixels * SCROLL_BOOST;
+
+    this.boost = Math.min(Math.max(boost, -MAX_BOOST), MAX_BOOST);
   }
 
   resize() {
@@ -110,19 +124,26 @@ export class StarField {
   }
 
   private moveStars(step: number) {
+    const distance = (this.speed + this.boost) * step;
+
+    this.boost *= BOOST_LEFT ** step;
+
     for (const star of this.stars) {
-      star.depth -= this.speed * step;
+      star.depth -= distance;
 
       if (star.depth < NEAR) {
-        this.sendToBack(star);
+        this.replace(star, FAR - NEAR);
+      } else if (star.depth > FAR) {
+        this.replace(star, NEAR - FAR);
       }
     }
   }
 
-  private sendToBack(star: Star) {
+  /** Starts over at the other end. */
+  private replace(star: Star, move: number) {
     star.x = randomOffset();
     star.y = randomOffset();
-    star.depth += FAR - NEAR;
+    star.depth += move;
   }
 
   private draw() {
@@ -134,8 +155,9 @@ export class StarField {
   }
 
   private drawStar(star: Star) {
-    const front = this.project(star, Math.max(star.depth - this.length, NEAR));
-    const back = this.project(star, star.depth + this.length);
+    const length = this.length + Math.abs(this.boost) * BOOST_STRETCH;
+    const front = this.project(star, Math.max(star.depth - length, NEAR));
+    const back = this.project(star, star.depth + length);
 
     if (!this.isOnScreen(back)) {
       return;

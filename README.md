@@ -2,7 +2,7 @@
 
 ![The home page: the logo as a galaxy, with Simpson Research in front](.github/preview.webp)
 
-![The projects, starting with the ones that have a screenshot](.github/projects.webp)
+![A project you fly past on the projects page](.github/projects.webp)
 
 # Setup
 
@@ -20,6 +20,8 @@ Then open http://localhost:3000. The project list comes from GitHub and refreshe
 # Where things are
 
 - `src/lib/galaxy`: the galaxy on the home page, made from the logo
+- `src/lib/stardust`: turns the title into stars on light speed
+- `src/lib/flight.ts`: flies past the projects as you scroll
 - `src/lib/star-field.ts`: the stars behind the projects, and light speed
 - `src/lib/github.ts`: loads, filters and sorts the projects
 - `src/lib/showcase.ts`: which projects have a screenshot

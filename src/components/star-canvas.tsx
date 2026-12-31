@@ -15,6 +15,12 @@ function runStarField(
   const resizeObserver = new ResizeObserver(() => starField.resize());
 
   const handleLightSpeed = () => starField.engageLightSpeed();
+  let lastScroll = window.scrollY;
+
+  const handleScroll = () => {
+    starField.scrollBy(window.scrollY - lastScroll);
+    lastScroll = window.scrollY;
+  };
 
   const startOrStop = () => {
     if (reducedMotion.matches) {
@@ -26,6 +32,7 @@ function runStarField(
 
   resizeObserver.observe(canvas);
   window.addEventListener(LIGHT_SPEED_EVENT, handleLightSpeed);
+  window.addEventListener("scroll", handleScroll, { passive: true });
   reducedMotion.addEventListener("change", startOrStop);
   startOrStop();
 
@@ -33,6 +40,7 @@ function runStarField(
     starField.stop();
     resizeObserver.disconnect();
     window.removeEventListener(LIGHT_SPEED_EVENT, handleLightSpeed);
+    window.removeEventListener("scroll", handleScroll);
     reducedMotion.removeEventListener("change", startOrStop);
   };
 }
