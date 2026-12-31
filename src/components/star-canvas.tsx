@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
+import { LIGHT_SPEED_EVENT } from "@/lib/light-speed";
 import { StarField } from "@/lib/star-field";
 
 /** The stars behind every page. They speed up when you scroll. */
@@ -27,9 +28,11 @@ export function StarCanvas() {
 
     const starField = new StarField(canvas, context);
     const resizeObserver = new ResizeObserver(() => starField.resize());
+    const engageLightSpeed = () => starField.engageLightSpeed();
 
     starFieldRef.current = starField;
     resizeObserver.observe(canvas);
+    window.addEventListener(LIGHT_SPEED_EVENT, engageLightSpeed);
 
     if (!isStill) {
       starField.start();
@@ -38,6 +41,7 @@ export function StarCanvas() {
     return () => {
       starField.stop();
       resizeObserver.disconnect();
+      window.removeEventListener(LIGHT_SPEED_EVENT, engageLightSpeed);
     };
   }, [isStill]);
 
