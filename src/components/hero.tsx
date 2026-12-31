@@ -49,7 +49,7 @@ export function Hero() {
 
   return (
     <div
-      className={`relative flex flex-col items-center text-center ${leaving ? "leaving" : ""}`}
+      className={`fade-in relative flex flex-col items-center text-center ${leaving ? "leaving" : ""}`}
     >
       <div
         aria-hidden="true"

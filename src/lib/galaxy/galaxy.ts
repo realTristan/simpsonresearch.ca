@@ -26,6 +26,9 @@ const MAX_STEP = 3;
 const CRUISE_SPIN = 0.0009;
 const LIGHT_SPEED_SPIN = 0.012;
 
+/** How long the galaxy takes to unwind out of its middle, in milliseconds. */
+const ARRIVAL_DURATION = 2200;
+
 /** How far into the galaxy light speed goes, while the stars fly out of it. */
 const FULL_APPROACH = 0.45;
 
@@ -39,6 +42,11 @@ function createGeometry(stars: Float32Array, offsets: BufferAttribute) {
     .setAttribute("offset", offsets);
 }
 
+interface GalaxyOptions {
+  /** Whether to skip the way in. */
+  hasArrived: boolean;
+}
+
 /** The logo as a galaxy that turns, flows with the pointer and throws stars at the viewer. */
 export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
   private readonly drift: Drift;
@@ -46,9 +54,13 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
   private readonly streaks: Streaks;
   private readonly offsets: BufferAttribute;
   private shape: Shape = { span: 0, flatness: 1 };
+  private arrivalStart: number | null = null;
   private lightSpeedStart: number | null = null;
 
-  constructor(stars: Float32Array) {
+  constructor(
+    stars: Float32Array,
+    private readonly options: GalaxyOptions,
+  ) {
     const drift = new Drift(stars);
     const offsets = new BufferAttribute(drift.offsets, VALUES_PER_OFFSET);
 
@@ -110,6 +122,7 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
     uniforms.angle.value += (CRUISE_SPIN + LIGHT_SPEED_SPIN * speedUp) * step;
     uniforms.approach.value = speedUp * FULL_APPROACH;
     uniforms.lightSpeed.value = lightSpeed;
+    uniforms.arrival.value = this.getArrivalProgress(now);
     uniforms.age.value = getAge(now);
 
     if (this.drift.update(step, uniforms.angle.value, this.shape)) {
@@ -122,6 +135,17 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
     this.geometry.dispose();
     this.material.dispose();
     this.streaks.dispose();
+  }
+
+  /** From 0 on the first frame to 1 when every star is in its place. */
+  private getArrivalProgress(now: number) {
+    if (this.options.hasArrived) {
+      return 1;
+    }
+
+    this.arrivalStart ??= now;
+
+    return Math.min((now - this.arrivalStart) / ARRIVAL_DURATION, 1);
   }
 
   /** From 0 when it's cruising to 1 when the next page opens. */

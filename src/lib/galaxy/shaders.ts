@@ -13,11 +13,15 @@ const STAR = `
   uniform float flatness;
   uniform float angle;
   uniform float approach;
+  uniform float arrival;
   uniform float age;
   uniform float lightSpeed;
 
   const float ROLL = ${ROLL};
   const float CLOSEST = 0.04;
+
+  // How far the galaxy is wound up before it arrives, in radians
+  const float WINDING = 3.0;
   const float FLIGHT_SHARE = ${FLIGHT_SHARE};
   const float GROW_SHARE = ${GROW_SHARE};
 
@@ -25,6 +29,8 @@ const STAR = `
   // galaxy is gone before the next page opens
   const float LAST_LAUNCH = 0.55;
   const float LAUNCH_TIME = 0.4;
+  const float COLLAPSE_START = 0.15;
+  const float COLLAPSE_END = 0.9;
   const float FLYER_SHARE = 0.25;
 
   vec2 rotate(vec2 point, float turn) {
@@ -53,7 +59,7 @@ const STAR = `
     return clamp((time - start) / LAUNCH_TIME, 0.0, 1.0);
   }
 
-  // Only some stars fly at the viewer. The others fade out where they are
+  // Only some stars fly at the viewer. The others wind back into the middle
   bool isFlyer() {
     return fract(brightness * 173.0) < FLYER_SHARE;
   }
@@ -64,8 +70,11 @@ const STAR = `
     return isFlyer() ? departure * departure : 0.0;
   }
 
-  float getFade(float time) {
-    return isFlyer() ? 1.0 : 1.0 - getDeparture(time);
+  // From 0 in its place to 1 in the middle. They all go together, so the arms keep their shape
+  float getCollapse(float time) {
+    float progress = smoothstep(COLLAPSE_START, COLLAPSE_END, time);
+
+    return isFlyer() ? 0.0 : progress * progress;
   }
 
   float getDepth(float time) {
@@ -74,9 +83,28 @@ const STAR = `
     return depth * (1.0 - getFlight()) * (1.0 - getLaunch(time));
   }
 
+  // From 0 in the middle of the galaxy to 1 in its place
+  float getSpread() {
+    float left = 1.0 - arrival;
+
+    return 1.0 - left * left * left;
+  }
+
+  // How far out the star is, from 0 in the middle to 1 in its place
+  float getReach() {
+    return getSpread() * (1.0 - getCollapse(lightSpeed));
+  }
+
   // In pixels from the middle
   vec2 getPoint(float depth) {
-    vec2 point = rotate(position.xy, angle);
+    float spread = getSpread();
+    float collapse = getCollapse(lightSpeed);
+    // The outer stars trail behind, so the arms wind up when the galaxy is small
+    float trail = 2.0 * length(position.xy);
+    float unwinding = (1.0 - spread) * (0.4 + trail);
+    float windingUp = collapse * (2.0 - trail);
+    float turn = angle + (windingUp - unwinding) * WINDING;
+    vec2 point = rotate(position.xy * spread * (1.0 - collapse), turn);
     point.y *= flatness;
 
     return rotate(point, ROLL) * span / depth + offset;
@@ -102,12 +130,14 @@ export const STAR_VERTEX_SHADER = `
     }
 
     float diameter = 0.7 + 3.2 * brightness * brightness * brightness;
-    float size = min(diameter / sqrt(depth), BIGGEST);
+    // Smaller and dimmer near the middle, where they'd add up to a white spot
+    float reach = getReach();
+    float size = min(diameter * mix(0.4, 1.0, reach) / sqrt(depth), BIGGEST);
     float glow = smoothstep(0.0, GROW_SHARE, getLife());
 
     gl_Position = vec4(getPoint(depth) * 2.0 / view, 0.0, 1.0);
     gl_PointSize = max(size * pixelRatio, 1.5);
-    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow * getFade(lightSpeed));
+    tint = vec4(color, (0.35 + 0.65 * max(brightness, getFlight())) * glow * smoothstep(0.0, 0.5, reach));
   }
 `;
 

@@ -15,6 +15,7 @@ export function createUniforms() {
     flatness: { value: 1 },
     angle: { value: 0 },
     approach: { value: 0 },
+    arrival: { value: 0 },
     age: { value: 0 },
     lightSpeed: { value: 0 },
   };
