@@ -26,6 +26,13 @@ function isOnControl({ target }: Event) {
   return target instanceof Element && target.closest("a, button") !== null;
 }
 
+/** Keeps the page in place under a swipe, but still lets two fingers zoom. */
+function keepPageStill(event: TouchEvent) {
+  if (event.touches.length === 1 && event.cancelable) {
+    event.preventDefault();
+  }
+}
+
 /** Runs the galaxy until the signal stops it. */
 function runGalaxy(
   canvas: HTMLCanvasElement,
@@ -67,6 +74,10 @@ function runGalaxy(
   window.addEventListener("pointermove", handleMouse, listener);
   window.addEventListener("touchstart", handleFinger, listener);
   window.addEventListener("touchmove", handleFinger, listener);
+  window.addEventListener("touchmove", keepPageStill, {
+    signal,
+    passive: false,
+  });
   window.addEventListener("touchend", release, listener);
   window.addEventListener("touchcancel", release, listener);
   page.addEventListener("pointerleave", release, listener);
