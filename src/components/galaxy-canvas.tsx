@@ -85,7 +85,10 @@ function GalaxyScene({
   stars: Float32Array;
   isStill: boolean;
 }) {
-  const galaxy = useMemo(() => new Galaxy(stars), [stars]);
+  const galaxy = useMemo(
+    () => new Galaxy(stars, { hasArrived: isStill }),
+    [stars, isStill],
+  );
   const { size, viewport, invalidate } = useThree();
 
   useEffect(() => {
@@ -154,7 +157,7 @@ export function GalaxyCanvas() {
     <div
       aria-hidden="true"
       data-replaces-stars="true"
-      className="fade-in pointer-events-none absolute inset-0 -z-10"
+      className="pointer-events-none absolute inset-0 -z-10"
     >
       <Canvas
         dpr={PIXEL_RATIOS}
