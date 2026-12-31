@@ -7,7 +7,7 @@ function Header() {
       <Title className="text-[clamp(1.25rem,6.25vw,3rem)]">
         SIMPSON RESEARCH
       </Title>
-      <span className="h-1 rounded-full bg-blue-600 transition-transform duration-500 group-hover:scale-x-110" />
+      <span className="h-1 rounded-full bg-blue-600 transition-transform duration-500 group-hover:scale-x-90" />
     </Link>
   );
 }

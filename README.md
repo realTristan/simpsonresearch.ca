@@ -2,11 +2,15 @@
 
 ![The home page: Simpson Research over a field of stars](.github/preview.webp)
 
+![The project list, with a badge for every topic](.github/projects.webp)
+
 # Setup
 
 You need Node.js 22 or newer.
 
 ```bash
+git clone https://github.com/realTristan/simpsonresearch.ca.git
+cd simpsonresearch.ca
 npm install
 npm run dev
 ```

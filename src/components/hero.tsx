@@ -53,14 +53,16 @@ export function Hero() {
         SIMPSON RESEARCH
       </Title>
       <p className="mt-4 -mr-[0.1em] text-lg font-light tracking-widest text-gray-300">
-        Innovating solutions.
+        Search engines, physics engines and more.
       </p>
       <Link
         href={PROJECTS_PATH}
         onClick={handleClick}
         className="mt-12 rounded-lg border border-white/60 px-8 py-3 font-light tracking-widest backdrop-blur-sm transition-colors duration-300 hover:bg-white hover:text-black sm:px-10 sm:text-lg"
       >
-        <span className="-mr-[0.1em]">ENGAGE LIGHT SPEED</span>
+        <span className="-mr-[0.1em] whitespace-nowrap">
+          ENGAGE LIGHT SPEED
+        </span>
       </Link>
     </div>
   );
