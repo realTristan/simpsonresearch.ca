@@ -15,6 +15,7 @@ const UNIFORMS = [
   "flatness",
   "angle",
   "approach",
+  "age",
 ] as const;
 
 type UniformName = (typeof UNIFORMS)[number];

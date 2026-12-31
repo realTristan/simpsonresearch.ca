@@ -1,5 +1,6 @@
 import { LIGHT_SPEED_DURATION } from "@/lib/light-speed";
 import { Drift } from "./drift";
+import { getAge } from "./escape";
 import { setUpProgram, type Program } from "./program";
 import { getShape, type Shape } from "./shape";
 import { VALUES_PER_STAR } from "./stars";
@@ -15,7 +16,7 @@ const LIGHT_SPEED_SPIN = 0.03;
 /** Far enough to fly through every star. */
 const FULL_APPROACH = 1.2;
 
-/** The logo as a galaxy that turns, flows with the pointer and rushes past. */
+/** The logo as a galaxy that turns, flows with the pointer and throws stars at the viewer. */
 export class Galaxy {
   private readonly drift: Drift;
   private readonly starCount: number;
@@ -128,6 +129,7 @@ export class Galaxy {
 
     gl.uniform1f(uniforms.angle, this.angle);
     gl.uniform1f(uniforms.approach, approach);
+    gl.uniform1f(uniforms.age, getAge(this.lastTime));
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.POINTS, 0, this.starCount);
   }

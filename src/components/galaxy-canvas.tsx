@@ -101,6 +101,7 @@ function runGalaxy(
 export function GalaxyCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isReady, setIsReady] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -147,10 +148,19 @@ export function GalaxyCanvas() {
     };
   }, []);
 
+  useEffect(() => {
+    const leave = () => setIsLeaving(true);
+
+    window.addEventListener(LIGHT_SPEED_EVENT, leave);
+
+    return () => window.removeEventListener(LIGHT_SPEED_EVENT, leave);
+  }, []);
+
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
+      data-replaces-stars={isReady && !isLeaving}
       className={`absolute inset-0 -z-10 h-full w-full transition-opacity duration-1000 ${isReady ? "" : "opacity-0"}`}
     />
   );

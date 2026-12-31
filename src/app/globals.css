@@ -22,6 +22,11 @@ label[for],
   outline-offset: 4px;
 }
 
+/* On the home page, the stars come out of the galaxy instead */
+body:has([data-replaces-stars="true"]) .star-canvas {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .fade-in {
     animation: fade-in 1s ease-out;
