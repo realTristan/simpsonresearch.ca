@@ -126,20 +126,10 @@ const STAR = `
   }
 
   // The jets are so narrow that all of their lines together would turn white
-  const float JET_LIGHT = 0.12;
+  const float JET_LIGHT = 0.4;
 
   float getJetLight() {
     return mix(JET_LIGHT, 1.0, pow(getArrival(arrival), 8.0));
-  }
-
-  // Lines take more room than dots, so fewer and fewer stars are left
-  const float LINES_LEFT = 0.04;
-
-  float getShareLeft() {
-    float left = mix(1.0, LINES_LEFT, smoothstep(0.0, 0.4, lightSpeed));
-    float rank = fract(brightness * 71.0);
-
-    return 1.0 - smoothstep(left, left + 0.1, rank);
   }
 `;
 
@@ -217,7 +207,7 @@ export const STREAK_VERTEX_SHADER = `
     vec2 point = mix(tail, head, corner.y) + side * corner.x * width;
 
     gl_Position = vec4(point * 2.0 / view, 0.0, 1.0);
-    tint = vec4(color, corner.y * getLineShare(streakLength) * getShareLeft() * getJetLight());
+    tint = vec4(color, corner.y * getLineShare(streakLength) * getJetLight());
     across = corner.x;
   }
 `;

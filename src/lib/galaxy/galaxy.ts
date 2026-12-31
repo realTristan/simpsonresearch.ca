@@ -141,7 +141,7 @@ export class Galaxy extends Points<BufferGeometry, ShaderMaterial> {
     uniforms.angle.value += (CRUISE_SPIN + extraSpin) * step;
     uniforms.lightSpeed.value = lightSpeed;
     uniforms.arrival.value = this.getArrivalProgress(now);
-    this.streaks.visible = uniforms.arrival.value < 1 || lightSpeed > 0;
+    this.streaks.update(uniforms.arrival.value, lightSpeed);
     uniforms.age.value = getAge(now);
 
     if (this.drift.update(step, uniforms.angle.value, this.shape)) {
