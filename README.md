@@ -1,9 +1,9 @@
 # simpsonresearch.ca ![Stars](https://img.shields.io/github/stars/realTristan/simpsonresearch.ca?color=brightgreen) ![Watchers](https://img.shields.io/github/watchers/realTristan/simpsonresearch.ca?label=Watchers)
-<img width="1362" alt="Screenshot 2023-12-18 at 10 05 19 AM" src="https://github.com/realTristan/simpsonresearch/assets/75189508/b398f50f-cd99-49a9-91c8-0432b366eca9">
 
-https://github.com/realTristan/simpsonresearch/assets/75189508/df0068f5-6925-4624-8268-76d704a6ce5f
+![The home page: Simpson Research over a field of stars](.github/preview.webp)
 
 # Setup
+
 You need Node.js 22 or newer.
 
 ```bash
@@ -11,9 +11,17 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. The project list comes from GitHub and refreshes every hour, so there is nothing to configure. `simpsonresearch.ca/<repo>` opens that repo on GitHub.
+Then open http://localhost:3000. The project list comes from GitHub and refreshes every hour, so there is nothing to configure. If GitHub ever limits the requests, set `GITHUB_TOKEN` to a token with no permissions. `simpsonresearch.ca/<repo>` opens that repo on GitHub.
+
+# Where things are
+
+- `src/lib/star-field.ts`: the stars and light speed
+- `src/lib/github.ts`: loads, filters and sorts the projects
+- `src/app/projects`: the project list
+- `src/app/[project]`: the short links
 
 # License
+
 MIT License
 
 Copyright (c) 2022 Tristan

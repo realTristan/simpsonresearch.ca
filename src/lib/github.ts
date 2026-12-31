@@ -28,10 +28,18 @@ export interface Project {
   topics: string[];
 }
 
+/** Works without a token, but GitHub then allows fewer requests. */
+function authHeaders(): HeadersInit {
+  const token = process.env.GITHUB_TOKEN;
+
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function fetchPage(owner: string, page: number): Promise<Repo[]> {
   const url = `${API_URL}/users/${owner}/repos?per_page=${REPOS_PER_PAGE}&page=${page}`;
 
   const response = await fetch(url, {
+    headers: authHeaders(),
     next: { revalidate: REFRESH_SECONDS },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
